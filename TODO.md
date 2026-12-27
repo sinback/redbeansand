@@ -1,5 +1,29 @@
 # TODO
 
+## Next up (suggested order, Dec 26 2026)
+
+Things an agent can do without sinback at the keyboard are marked *(solo)*.
+
+1. **Desktop notifications engine** *(solo)*. Fire notifications for VALARMs in khal data
+   (redbeansand reminders first, then optionally every calendar). Schedule against wall-clock
+   time, re-check on resume from suspend (logind `PrepareForSleep(false)`), and mark
+   reminders that fired late as "missed". Send through the notification daemon (dunst today)
+   via `Gio.Notification` or `notify-send`. Unit-test the scheduling logic (what fires when,
+   given events plus now plus last-check time). See `docs/reminders.md`.
+2. **Reminder quick-add** *(solo, then sinback reviews the UI)*. A "+" on the card: title,
+   time, local vs synced. Writes a VEVENT plus VALARM `.ics`, then does the
+   upload-then-settle double sync for synced ones. Also "mark done" (`✓ ` prefix) and
+   delete from the agenda.
+3. **Pomodoro / timer** *(solo)*. Local-only app state (never calendar events), persisted
+   for crash recovery. Natural place for the bean to react, e.g. hop on completion.
+4. **Bean moods** (scared, angry; `bean-animation/HANDOFF.md`). Art needs sinback's eye, so
+   good for a separate agent producing GIF previews for review. Hook into app state later
+   (timer overrun means scared, etc.).
+5. **vdirsyncer investigation**: hand off to a separate agent with
+   `docs/handoff/vdirsyncer-google-investigation.md`.
+6. Small *(solo)*: sync-failure notification (`OnFailure=`), smarter day marks, a separate
+   faster timer for the tiny reminders pair.
+
 ## Calendar
 
 - [ ] **Google Reminders need a separate API.** Google Calendar "Reminders" moved to Google
@@ -47,8 +71,8 @@
     sync-collection.
 - [ ] Make sync failures visible (e.g. an expired token): an `OnFailure=` unit for
   `vdirsyncer.service` that sends a notification, and/or a status line on the calendar card.
-- [ ] Two-way sync / creating events from redbeansand (flip vdirsyncer's `read_only`, decide on
-  `conflict_resolution`).
+- [x] Two-way sync for redbeansand's own reminders calendar (pair `redbeansand_reminders`;
+  see `docs/reminders.md`). Other calendars stay read-only on purpose.
 - [ ] Day marks lose meaning on a busy calendar (nearly every day is marked). Consider marking by
   calendar, by event count, or only for chosen calendars.
-- [ ] Notifications for upcoming events (dunst, or a redbeansand notification surface).
+- [ ] Notifications for upcoming events: see "Next up" #1.
