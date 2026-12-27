@@ -30,7 +30,7 @@ There's no Hyprland, Google account or `~/dotfiles` there, and you don't need th
 - Get the time from `app/lib/time.ts`, so screenshots can stop the clock.
 - Test calendar changes against sample data (`dev/make-fixture`), not sinback's real calendars.
 - New cards use `app/widget/Framed.tsx`, and need to look right in all three styles: Classic, Gothic and CRT.
-- Retries use exponential backoff with jitter (`app/lib/retry.ts`), never fixed delays.
+- Retries in the app use exponential backoff (`app/lib/retry.ts`), never fixed delays. This doesn't apply to CI or agent setup scripts.
 - Timers, pomodoros and stopwatches are local app state, never calendar events (see `docs/reminders.md`).
 - Art and visual design need sinback's eye: show them a preview before calling it finished.
 - The GitHub repo is public. Keep credentials, calendar contents and other personal data out of commits and issues.

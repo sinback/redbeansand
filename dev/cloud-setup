@@ -43,6 +43,11 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# $PREFIX is made along with /nix, so a Nix store without it isn't ours.
+if [[ -e /nix/store && ! -d "$PREFIX" ]]; then
+    echo "cloud-setup: this machine already has Nix; run this on a throwaway machine instead" >&2
+    exit 1
+fi
 root mkdir -p -m 0755 /nix "$PREFIX"
 root chown "$(id -u)" /nix "$PREFIX"
 src="$PREFIX/src"

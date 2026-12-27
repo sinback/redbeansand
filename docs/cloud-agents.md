@@ -25,11 +25,13 @@ Never ask for sinback's Google credentials, and never add real calendar data to 
 ## Setting up a Claude cloud environment
 
 Agents can run `dev/cloud-setup` themselves. To have it cached, so sessions start ready, put this
-in the environment's setup script (network access: the default allowlist is meant to be enough):
+in the environment's setup script (network access: the default allowlist is meant to be enough).
+The script starts in the directory that holds the checkout, and does nothing on a branch without
+`dev/cloud-setup`:
 
 ```bash
 #!/bin/bash
-git clone --depth 1 https://github.com/sinback/redbeansand /tmp/rbs && /tmp/rbs/dev/cloud-setup
+if [ -x redbeansand/dev/cloud-setup ]; then redbeansand/dev/cloud-setup; fi
 ```
 
 ## How it works
