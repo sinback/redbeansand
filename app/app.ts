@@ -4,12 +4,14 @@ import Home, { HOME_WINDOW } from "./widget/Home"
 import { refresh, startWatching } from "./lib/calendar"
 import { closeSettings, openSettings } from "./widget/SettingsPanel"
 import { startSyncPolling, syncNow } from "./lib/sync"
+import { startClock } from "./lib/clock"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
   instanceName: "redbeansand",
   css: style,
   main() {
+    startClock()
     startWatching()
     startSyncPolling()
     Home()

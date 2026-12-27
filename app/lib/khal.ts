@@ -55,6 +55,19 @@ export function startOfDay(dt: GLib.DateTime): GLib.DateTime {
   return GLib.DateTime.new_local(dt.get_year(), dt.get_month(), dt.get_day_of_month(), 0, 0, 0)
 }
 
+/** Start as unix seconds. */
+export function startUnix(ev: CalEvent): number {
+  return ev.start.to_unix()
+}
+
+/**
+ * End as unix seconds, exclusive. khal reports an all-day event's end as its
+ * last day (inclusive, at 00:00), so add a day for those.
+ */
+export function endUnixExclusive(ev: CalEvent): number {
+  return ev.allDay ? startOfDay(ev.end).add_days(1)!.to_unix() : ev.end.to_unix()
+}
+
 function parseKhalDate(s: string): GLib.DateTime | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/.exec(s.trim())
   if (!m) return null

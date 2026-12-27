@@ -1,5 +1,6 @@
 import { test, eq, throws, run } from "./harness"
-import { parseKhalOutput } from "../lib/khal"
+import { endUnixExclusive, parseKhalOutput } from "../lib/khal"
+import GLib from "gi://GLib"
 
 type Raw = Partial<Record<string, string>>
 
@@ -88,6 +89,13 @@ test("non-ISO dates fail loudly with a hint", async () => {
     () => parseKhalOutput(output([{ "start-long": "26.12.2026 18:00", "end-long": "26.12.2026 19:00" }])),
     /ISO/,
   )
+})
+
+test("endUnixExclusive: all-day ends at the next midnight, timed ends as-is", () => {
+  const [allDay] = parseKhalOutput(output([{ "all-day": "True", "start-long": "2026-12-26", "end-long": "2026-12-26" }]))
+  eq(endUnixExclusive(allDay), GLib.DateTime.new_local(2026, 12, 27, 0, 0, 0).to_unix())
+  const [timed] = parseKhalOutput(output([{ "start-long": "2026-12-26 18:00", "end-long": "2026-12-26 19:30" }]))
+  eq(endUnixExclusive(timed), GLib.DateTime.new_local(2026, 12, 26, 19, 30, 0).to_unix())
 })
 
 await run()

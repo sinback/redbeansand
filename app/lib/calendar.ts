@@ -1,7 +1,7 @@
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createComputed, createState } from "ags"
-import { listCalendars, listEvents, startOfDay, type CalEvent } from "./khal"
+import { dayKey, listCalendars, listEvents, startOfDay, type CalEvent } from "./khal"
 import { filterHidden } from "./settings"
 import { settings } from "./settingsStore"
 
@@ -32,6 +32,16 @@ export const [noCalendars, setNoCalendars] = createState(false)
 export const visibleEvents = createComputed(() =>
   filterHidden(events(), settings().calendar.hidden),
 )
+
+/**
+ * Events from today through UPCOMING_DAYS ahead, independent of the month
+ * being viewed. Feeds "Up next" on the clock.
+ */
+export const [upcoming, setUpcoming] = createState<CalEvent[]>([])
+export const visibleUpcoming = createComputed(() =>
+  filterHidden(upcoming(), settings().calendar.hidden),
+)
+const UPCOMING_DAYS = 2
 
 /** Calendar names from `khal printcalendars`, refreshed by reloadCalendars(). */
 export const [calendars, setCalendars] = createState<string[]>([])
@@ -102,12 +112,23 @@ async function fetchViewed() {
   const first = GLib.DateTime.new_local(year, month, 1, 0, 0, 0)
   const from = first.add_days(-7)!
   const daysInMonth = GLib.Date.get_days_in_month(month as GLib.DateMonth, year)
+  const days = 7 + daysInMonth + 14
   try {
-    const evs = await listEvents(from, 7 + daysInMonth + 14)
+    const evs = await listEvents(from, days)
+    // Reuse the month's events for "upcoming" when they cover it (the usual
+    // case: viewing the current month); otherwise one small extra khal call.
+    const today = startOfDay(GLib.DateTime.new_now_local())
+    const covered =
+      today.to_unix() >= from.to_unix() &&
+      today.add_days(UPCOMING_DAYS)!.to_unix() <= from.add_days(days)!.to_unix()
+    const soon = covered
+      ? evs.filter((e) => e.days.some((d) => d >= dayKey(today) && d <= dayKey(today.add_days(UPCOMING_DAYS)!)))
+      : await listEvents(today, UPCOMING_DAYS + 1)
     // An empty result is ambiguous; only then pay for a second khal call.
     const none = evs.length === 0 && (await listCalendars()).length === 0
     rememberColors(evs)
     setEvents(evs)
+    setUpcoming(soon)
     setNoCalendars(none)
     setError(null)
   } catch (e) {

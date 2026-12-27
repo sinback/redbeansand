@@ -4,6 +4,7 @@ import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
+import Clock from "./Clock"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 import { createComputed } from "ags"
 import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/sync"
@@ -93,6 +94,7 @@ export default function Home() {
           </box>
           <CalendarCard />
         </box>
+        <Clock $type="overlay" />
         <SettingsScrim $type="overlay" />
         <SettingsPanel $type="overlay" />
       </Gtk.Overlay>

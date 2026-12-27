@@ -270,3 +270,91 @@ button.sync-button.syncing {
 button.sync-button.sync-error {
   color: #ffb4ab;
 }
+
+/* --- clock ----------------------------------------------------------------- */
+
+.clock-card {
+  margin: 48px;
+  padding: 18px 24px 20px;
+  min-width: 260px;
+  border-radius: 12px;
+  border: 2px solid @rbs_ray;
+  background-color: alpha(@rbs_plum, 0.88);
+  box-shadow: 6px 6px 0 alpha(black, 0.35);
+}
+
+.clock-card .time label {
+  font-size: 64px;
+  font-weight: 800;
+  font-feature-settings: "tnum";
+  color: @rbs_cream;
+}
+
+.clock-card .time .colon {
+  color: @rbs_ray;
+  margin: 0 2px;
+  transition: opacity 200ms ease-out;
+}
+
+.clock-card .time .colon.dim {
+  opacity: 0.25;
+}
+
+.clock-card .date {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: -4px;
+}
+
+.clock-card separator {
+  margin: 12px 0 8px;
+  background-color: alpha(@rbs_ray, 0.4);
+}
+
+.clock-card .up-next-heading {
+  font-size: 12px;
+  font-weight: 800;
+  color: @rbs_ray;
+  margin-bottom: 4px;
+}
+
+.clock-card .dot {
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 4px;
+  background-color: @rbs_cream;
+}
+
+.clock-card .up-next-title {
+  font-size: 14px;
+}
+
+.clock-card .up-next-when {
+  font-size: 12px;
+  color: @rbs_ray;
+}
+
+.clock-card .up-next-none {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* --- relative labels on agenda rows ----------------------------------------- */
+
+.event .relative {
+  font-size: 11px;
+  font-weight: 800;
+  color: @rbs_ray;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background-color: alpha(@rbs_ray, 0.15);
+}
+
+.event.ongoing .relative {
+  color: @rbs_plum;
+  background-color: @rbs_ray;
+}
+
+.event.past {
+  opacity: 0.45;
+}

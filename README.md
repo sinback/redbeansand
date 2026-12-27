@@ -8,6 +8,10 @@ calendar card: a month view that marks days with events, and an agenda for the s
 plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
 hover it for the last sync time or error), and the gear opens settings, where you can hide
 calendars.
+The top-left clock card shows the time, the date, and "Up next": the current or next timed event
+from your visible calendars. Agenda rows starting within 12 h get an "in 25 min" /
+"now · 20 min left" label, and past events are dimmed.
+
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 

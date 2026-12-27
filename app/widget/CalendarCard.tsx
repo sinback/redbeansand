@@ -2,7 +2,9 @@ import GLib from "gi://GLib"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For, onCleanup } from "ags"
 import { visibleEvents as events, error, loaded, noCalendars, eventsOn, setViewedMonth } from "../lib/calendar"
-import { dayKey, startOfDay, type CalEvent } from "../lib/khal"
+import { dayKey, endUnixExclusive, startOfDay, startUnix, type CalEvent } from "../lib/khal"
+import { nowMinute } from "../lib/clock"
+import { eventTiming } from "../lib/relative"
 
 const AGENDA_DAYS = 7
 
@@ -34,8 +36,18 @@ function timeLabel(ev: CalEvent, day: GLib.DateTime): string {
 }
 
 function EventRow({ ev, day }: { ev: CalEvent; day: GLib.DateTime }) {
+  // Recomputed once a minute. The relative label shows on today's row, or on
+  // the row of the day the event starts, not on later continuation days.
+  const timing = nowMinute.as((t) => eventTiming(startUnix(ev), endUnixExclusive(ev), t, ev.allDay))
+  const showRelative = (t: number) =>
+    dayKey(day) === dayKey(GLib.DateTime.new_from_unix_local(t)!) || dayKey(day) === dayKey(ev.start)
+  const relative = createComputed(() => {
+    const label = timing().label
+    return label && showRelative(nowMinute()) ? label : ""
+  })
+
   return (
-    <box class="event" spacing={8}>
+    <box class={timing.as((t) => `event ${t.state}`)} spacing={8}>
       <label class="time" label={timeLabel(ev, day)} xalign={1} widthChars={6} />
       <box
         class="dot"
@@ -53,6 +65,12 @@ function EventRow({ ev, day }: { ev: CalEvent; day: GLib.DateTime }) {
         />
         <label class="location" label={ev.location} xalign={0} visible={ev.location !== ""} />
       </box>
+      <label
+        class="relative"
+        valign={Gtk.Align.START}
+        label={relative}
+        visible={relative.as((r) => r !== "")}
+      />
     </box>
   )
 }
