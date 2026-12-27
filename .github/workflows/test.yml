@@ -1,0 +1,33 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04 # same as Claude cloud sessions
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain
+        run: dev/cloud-setup
+      - name: Unit tests
+        run: dev/test
+      - name: Screenshots
+        run: |
+          pids=()
+          for theme in classic gothic crt; do
+            dev/screenshot "shots/$theme.png" --theme "$theme" & pids+=($!)
+          done
+          dev/screenshot shots/settings.png --settings & pids+=($!)
+          for pid in "${pids[@]}"; do wait "$pid"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
