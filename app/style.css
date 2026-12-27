@@ -251,3 +251,22 @@ button.done {
 button.done:hover {
   background: alpha(@rbs_ray, 0.3);
 }
+
+/* --- sync button ---------------------------------------------------------- */
+
+@keyframes rbs-spin {
+  from { -gtk-icon-transform: rotate(0deg); }
+  to { -gtk-icon-transform: rotate(360deg); }
+}
+
+button.sync-button.syncing image {
+  animation: rbs-spin 1s linear infinite;
+}
+
+button.sync-button.syncing {
+  color: @rbs_ray;
+}
+
+button.sync-button.sync-error {
+  color: #ffb4ab;
+}

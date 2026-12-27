@@ -5,7 +5,9 @@ Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScrip
 
 Right now it's a dedicated `redbeansand` Hyprland workspace showing the plum bean art and a
 calendar card: a month view that marks days with events, and an agenda for the selected day
-plus the next six. The gear at the card's top right opens settings, where you can hide calendars.
+plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
+hover it for the last sync time or error), and the gear opens settings, where you can hide
+calendars.
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
@@ -52,6 +54,10 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
 - The app re-reads when files under `~/.local/share/calendars` change (i.e. right after a
   sync), when you flip months, when the window is shown, and every 5 minutes.
   `ags request -i redbeansand refresh` forces a re-read.
+- The ⟳ button runs `systemctl --user start --wait vdirsyncer.service`, the same unit as the
+  timer, so syncs never overlap, they're logged to the journal, and the timer's countdown
+  resets. The unit's `StartLimitBurst=2` refuses a third start within 10 s; the tooltip says so.
+  The button state is polled every 30 s, so timer syncs and their failures show up too.
 - khal calls retry with exponential backoff and jitter (`app/lib/retry.ts`) when khal's SQLite
   cache is locked by another khal. Refreshes are single-flight.
 - Arch's `/usr/bin/khal` uses `#!/usr/bin/env python`, which pyenv hijacks. The app runs it
@@ -68,8 +74,8 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
 
 ### Requests
 
-`ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `settings`,
-`settings close`.
+`ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `sync` (same
+as the ⟳ button), `settings`, `settings close`.
 
 ### Changes in `~/dotfiles`
 

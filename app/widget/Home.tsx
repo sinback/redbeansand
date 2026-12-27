@@ -5,6 +5,8 @@ import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
+import { createComputed } from "ags"
+import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/sync"
 
 export const HOME_WINDOW = "home"
 
@@ -16,6 +18,14 @@ const WALLPAPER = Gio.File.new_for_path(`${SRC}/../assets/wallpaper-plum.png`)
  * surface) so Hyprland can tile it onto the dedicated redbeansand workspace,
  * where it acts as that workspace's backdrop + widget area.
  */
+// Spins while a sync runs (manual or timer); tinted after a failed sync.
+const syncButtonClass = createComputed(() => {
+  const classes = ["icon-button", "sync-button"]
+  if (syncing() || syncInfo()?.active) classes.push("syncing")
+  else if (syncError()) classes.push("sync-error")
+  return classes.join(" ")
+})
+
 export default function Home() {
   const today = createPoll("", 60_000, () =>
     GLib.DateTime.new_now_local().format("%A, %B %-d")!,
@@ -64,14 +74,22 @@ export default function Home() {
               <label class="title" label="redbeansand" xalign={0} />
               <label class="subtitle" label={today} xalign={0} />
             </box>
-            <button
-              class="icon-button"
-              valign={Gtk.Align.START}
-              tooltipText="Settings"
-              onClicked={openSettings}
-            >
-              <Gtk.Image iconName="emblem-system-symbolic" />
-            </button>
+            <box class="header-buttons" valign={Gtk.Align.START} spacing={2}>
+              <button
+                class={syncButtonClass}
+                tooltipText={syncTooltipText}
+                onClicked={() => void syncNow()}
+              >
+                <Gtk.Image iconName="view-refresh-symbolic" />
+              </button>
+              <button
+                class="icon-button"
+                tooltipText="Settings: choose which calendars to show"
+                onClicked={openSettings}
+              >
+                <Gtk.Image iconName="emblem-system-symbolic" />
+              </button>
+            </box>
           </box>
           <CalendarCard />
         </box>

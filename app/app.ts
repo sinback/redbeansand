@@ -3,6 +3,7 @@ import style from "./style.css"
 import Home, { HOME_WINDOW } from "./widget/Home"
 import { refresh, startWatching } from "./lib/calendar"
 import { closeSettings, openSettings } from "./widget/SettingsPanel"
+import { startSyncPolling, syncNow } from "./lib/sync"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -10,6 +11,7 @@ app.start({
   css: style,
   main() {
     startWatching()
+    startSyncPolling()
     Home()
   },
   // `ags request -i redbeansand <cmd>` lands here (used by bin/redbeansand).
@@ -22,6 +24,9 @@ app.start({
         return res("ok")
       case "refresh":
         void refresh()
+        return res("ok")
+      case "sync":
+        void syncNow()
         return res("ok")
       case "settings":
         app.get_window(HOME_WINDOW)?.present()
