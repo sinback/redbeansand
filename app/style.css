@@ -11,7 +11,6 @@ window {
 }
 
 .card {
-  margin: 48px;
   padding: 20px 24px;
   border-radius: 12px;
   border: 2px solid @rbs_ray;
@@ -274,7 +273,6 @@ button.sync-button.sync-error {
 /* --- clock ----------------------------------------------------------------- */
 
 .clock-card {
-  margin: 48px;
   padding: 18px 24px 20px;
   min-width: 260px;
   border-radius: 12px;
@@ -357,4 +355,76 @@ button.sync-button.sync-error {
 
 .event.past {
   opacity: 0.45;
+}
+
+/* --- themes ---------------------------------------------------------------- */
+/* Picked in settings; the class is on the window's root overlay. Frames other
+   than classic's are drawn by lib/frames.ts behind each .framed box. */
+
+overlay.rbs-frame {
+  margin: 48px;
+}
+
+.theme-gothic .framed,
+.theme-crt .framed {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.theme-gothic .framed {
+  padding: 46px 30px 26px;
+}
+
+.theme-crt .framed {
+  padding: 28px 30px 30px;
+}
+
+/* Only the clock changes typeface. */
+.theme-gothic .clock-card .time label {
+  font-family: "Pirata One";
+  font-size: 76px;
+  font-weight: normal;
+  text-shadow: 3px 3px #a32d21;
+}
+
+.theme-crt .clock-card .time label,
+.theme-crt .clock-card .prompt {
+  font-family: "3270 Nerd Font Mono";
+  font-weight: normal;
+  color: #ffb641;
+  text-shadow: 0 0 6px alpha(#ffb641, 0.7);
+}
+
+.theme-crt .clock-card .prompt {
+  margin-bottom: 6px;
+}
+
+.clock-card .beads {
+  margin-top: 10px;
+}
+
+.theme-gothic .clock-card .up-next-heading {
+  margin-top: 2px;
+}
+
+/* --- style picker ----------------------------------------------------------- */
+
+button.theme-choice {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 2px solid alpha(@rbs_ray, 0.3);
+  background: transparent;
+  box-shadow: none;
+  color: @rbs_cream;
+}
+
+button.theme-choice:hover {
+  background: alpha(@rbs_ray, 0.2);
+}
+
+button.theme-choice.selected {
+  border-color: @rbs_ray;
+  background: @rbs_bean;
+  font-weight: 800;
 }

@@ -5,7 +5,14 @@
  * (file + state) is in ./settingsStore.ts.
  */
 
+export const THEMES = ["classic", "gothic", "crt"] as const
+/** Window and card styling for the whole workspace. */
+export type Theme = (typeof THEMES)[number]
+
 export interface Settings {
+  appearance: {
+    theme: Theme
+  }
   calendar: {
     /** khal calendar names (displaynames) hidden from the widget. Still synced. */
     hidden: string[]
@@ -20,6 +27,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  appearance: { theme: "gothic" },
   calendar: { hidden: [] },
   notifications: { allCalendars: false },
 }
@@ -69,8 +77,13 @@ export function parseSettings(text: string | null): ParseResult {
   if (typeof notifications.allCalendars === "boolean") allCalendars = notifications.allCalendars
   else if (notifications.allCalendars !== undefined) warnings.push("notifications.allCalendars is not a boolean")
 
+  const appearance = isObject(raw.appearance) ? raw.appearance : {}
+  let theme: Theme = DEFAULT_SETTINGS.appearance.theme
+  if (THEMES.includes(appearance.theme as Theme)) theme = appearance.theme as Theme
+  else if (appearance.theme !== undefined) warnings.push(`appearance.theme is not one of ${THEMES.join(", ")}`)
+
   return {
-    settings: { calendar: { hidden }, notifications: { allCalendars } },
+    settings: { appearance: { theme }, calendar: { hidden }, notifications: { allCalendars } },
     warning: warnings.length ? warnings.join("; ") : undefined,
   }
 }
@@ -135,4 +148,10 @@ export function calendarRows(known: string[], hidden: string[]): CalendarRow[] {
  */
 export function calendarRowKey(row: CalendarRow): string {
   return `${row.missing ? "missing" : "known"}:${row.name}`
+}
+
+/** Same object back when unchanged (see withCalendarHidden). */
+export function withTheme(settings: Settings, theme: Theme): Settings {
+  if (settings.appearance.theme === theme) return settings
+  return { ...settings, appearance: { ...settings.appearance, theme } }
 }

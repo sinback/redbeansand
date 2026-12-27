@@ -3,8 +3,9 @@ import Pango from "gi://Pango"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For, onCleanup } from "ags"
 import { calendars, calendarColors, reloadCalendars } from "../lib/calendar"
-import { calendarRowKey, calendarRows, type CalendarRow } from "../lib/settings"
-import { settings, setCalendarHidden, setNotifyAllCalendars, SETTINGS_FILE } from "../lib/settingsStore"
+import { calendarRowKey, calendarRows, THEMES, type CalendarRow, type Theme } from "../lib/settings"
+import Framed from "./Framed"
+import { settings, setCalendarHidden, setNotifyAllCalendars, setTheme, SETTINGS_FILE } from "../lib/settingsStore"
 
 /**
  * In-window settings "dialog": a card overlaid on the home window (plus a
@@ -24,6 +25,8 @@ export function closeSettings() {
 }
 
 const rows = createComputed(() => calendarRows(calendars(), settings().calendar.hidden))
+
+const THEME_NAMES: Record<Theme, string> = { classic: "Classic", gothic: "Gothic", crt: "CRT" }
 
 function CalendarRowView({ name, missing }: CalendarRow) {
   return (
@@ -73,10 +76,9 @@ export default function SettingsPanel() {
   }
 
   return (
-    <box
+    <Framed
       $={setup}
       class="settings-panel"
-      orientation={Gtk.Orientation.VERTICAL}
       halign={Gtk.Align.CENTER}
       valign={Gtk.Align.CENTER}
       visible={settingsOpen}
@@ -86,6 +88,18 @@ export default function SettingsPanel() {
         <button class="icon-button" tooltipText="Close (Esc)" onClicked={closeSettings}>
           <Gtk.Image iconName="window-close-symbolic" />
         </button>
+      </box>
+
+      <label class="section" label="Style" xalign={0} />
+      <box class="theme-picker" spacing={8} homogeneous>
+        {THEMES.map((theme) => (
+          <button
+            class={settings.as((s) => (s.appearance.theme === theme ? "theme-choice selected" : "theme-choice"))}
+            onClicked={() => setTheme(theme)}
+          >
+            <label label={THEME_NAMES[theme]} />
+          </button>
+        ))}
       </box>
 
       <label class="section" label="Calendars" xalign={0} />
@@ -139,6 +153,6 @@ export default function SettingsPanel() {
           <label label="Done" />
         </button>
       </box>
-    </box>
+    </Framed>
   )
 }

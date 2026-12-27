@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Draw every clock face to a PNG without opening any window:
+#   dev/render-clocks OUT.png [HH:MM:SS]
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+OUT="$(realpath -m "${1:?usage: render-clocks OUT.png [HH:MM:SS]}")"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+(cd "$ROOT/app" && ags bundle -g 4 ../dev/render-clocks.ts "$TMP/render" >/dev/null)
+bash "$TMP/render" "$OUT" "${2:-12:47:35}" "$ROOT"

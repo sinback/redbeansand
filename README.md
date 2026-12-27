@@ -16,6 +16,15 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
+**Styles:** settings has a picker for Classic, Gothic (pointed arch and stars; the default) and
+CRT (tube bezel and scanlines). It restyles the card frames, and the clock's digits are the only
+type that changes. Frames are drawn in `app/lib/frames.ts`; `app/widget/Framed.tsx` puts one
+behind any card. The gothic digits are [Pirata One](https://fonts.google.com/specimen/Pirata+One)
+(OFL, `assets/fonts/`); the CRT ones need the 3270 Nerd Font.
+
+Earlier clock face drafts (including digital watch and analog) are parked in
+`app/lib/clockFaces.ts`, unused by the app; `dev/render-clocks OUT.png` draws them.
+
 ## Layout
 
 | Path | What |

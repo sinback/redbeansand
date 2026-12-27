@@ -1,6 +1,7 @@
 import { test, eq, ok, run } from "./harness"
 import {
   DEFAULT_SETTINGS,
+  withTheme,
   calendarRowKey,
   calendarRows,
   filterHidden,
@@ -72,7 +73,7 @@ test("withNotifyAllCalendars toggles and returns the same object when unchanged"
 })
 
 test("serialize/parse round-trips", () => {
-  const s = { calendar: { hidden: ["Birthdays", "Holidays in United States"] }, notifications: { allCalendars: true } }
+  const s = { appearance: { theme: "crt" as const }, calendar: { hidden: ["Birthdays", "Holidays in United States"] }, notifications: { allCalendars: true } }
   eq(parseSettings(serializeSettings(s)), { settings: s })
 })
 
@@ -130,6 +131,15 @@ test("calendarRowKey is stable when a known calendar is hidden or shown", () => 
   const [shown] = calendarRows(["Partiful"], [])
   const [hidden] = calendarRows(["Partiful"], ["Partiful"])
   eq(calendarRowKey(shown), calendarRowKey(hidden))
+})
+
+test("appearance.theme: parsed, defaulted, and validated", () => {
+  eq(parseSettings('{"appearance": {"theme": "crt"}}').settings.appearance.theme, "crt")
+  const bad = parseSettings('{"appearance": {"theme": "vaporwave"}}')
+  eq(bad.settings.appearance.theme, DEFAULT_SETTINGS.appearance.theme)
+  ok(bad.warning !== undefined)
+  ok(withTheme(DEFAULT_SETTINGS, DEFAULT_SETTINGS.appearance.theme) === DEFAULT_SETTINGS)
+  eq(withTheme(DEFAULT_SETTINGS, "classic").appearance.theme, "classic")
 })
 
 await run()

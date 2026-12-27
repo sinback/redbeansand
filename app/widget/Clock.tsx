@@ -1,9 +1,12 @@
 import GLib from "gi://GLib"
 import Pango from "gi://Pango"
 import { Gtk } from "ags/gtk4"
-import { createComputed } from "ags"
+import { createComputed, onCleanup } from "ags"
 import { now, nowMinute } from "../lib/clock"
 import { visibleUpcoming } from "../lib/calendar"
+import { drawSecondBeads } from "../lib/frames"
+import { settings } from "../lib/settingsStore"
+import Framed from "./Framed"
 import { dayKey, endUnixExclusive, startUnix, type CalEvent } from "../lib/khal"
 import { eventTiming, nextEvent } from "../lib/relative"
 
@@ -25,7 +28,32 @@ function whenLabel(ev: CalEvent, t: number): string {
   return `${day} ${ev.start.format("%H:%M")}`
 }
 
+/** The gothic theme's seconds rule, under the time. */
+function SecondBeads() {
+  function setup(area: Gtk.DrawingArea) {
+    area.set_draw_func((_area, cr) => {
+      drawSecondBeads(cr, fromUnix(now.peek()).get_second())
+      cr.$dispose()
+    })
+    onCleanup(now.subscribe(() => area.queue_draw()))
+  }
+
+  return (
+    <Gtk.DrawingArea
+      $={setup}
+      class="beads"
+      halign={Gtk.Align.CENTER}
+      contentWidth={179}
+      contentHeight={8}
+      visible={settings.as((s) => s.appearance.theme === "gothic")}
+    />
+  )
+}
+
 export default function Clock() {
+  // The arch is symmetrical, so the gothic clock centres its time and date.
+  const timeAlign = settings.as((s) => (s.appearance.theme === "gothic" ? Gtk.Align.CENTER : Gtk.Align.START))
+  const prompt = now.as((t) => `> SEC ${fromUnix(t).format("%S")}${t % 2 === 0 ? "█" : " "}`)
   const hours = now.as((t) => fromUnix(t).format("%H")!)
   const minutes = now.as((t) => fromUnix(t).format("%M")!)
   // Blink the colon each second, like a bedside clock.
@@ -40,13 +68,20 @@ export default function Clock() {
   })
 
   return (
-    <box class="clock-card" orientation={Gtk.Orientation.VERTICAL} halign={Gtk.Align.START} valign={Gtk.Align.START}>
-      <box class="time" halign={Gtk.Align.START}>
+    <Framed class="clock-card" halign={Gtk.Align.START} valign={Gtk.Align.START}>
+      <box class="time" halign={timeAlign}>
         <label class="digits" label={hours} />
         <label class={colonClass} label=":" />
         <label class="digits" label={minutes} />
       </box>
-      <label class="date" label={date} xalign={0} />
+      <label
+        class="prompt"
+        label={prompt}
+        xalign={0}
+        visible={settings.as((s) => s.appearance.theme === "crt")}
+      />
+      <label class="date" label={date} halign={timeAlign} />
+      <SecondBeads />
       <Gtk.Separator />
       <label class="up-next-heading" label="Up next" xalign={0} />
       <box class="up-next" spacing={8} visible={next.as((n) => n !== null)}>
@@ -72,6 +107,6 @@ export default function Clock() {
         visible={next.as((n) => n === null)}
         xalign={0}
       />
-    </box>
+    </Framed>
   )
 }

@@ -5,6 +5,8 @@ import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
 import Clock from "./Clock"
+import Framed from "./Framed"
+import { settings } from "../lib/settingsStore"
 import Bean from "./Bean"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 import { createComputed } from "ags"
@@ -56,7 +58,7 @@ export default function Home() {
           return false
         }}
       />
-      <Gtk.Overlay>
+      <Gtk.Overlay class={settings.as((s) => `theme-${s.appearance.theme}`)}>
         <Gtk.Picture
           class="wallpaper"
           file={BACKDROP}
@@ -64,12 +66,11 @@ export default function Home() {
           canShrink
         />
         <Bean $type="overlay" />
-        <box
+        <Framed
           $type="overlay"
           class="card"
           // Modal settings: keep keyboard focus and clicks out of the card.
           sensitive={settingsOpen.as((open) => !open)}
-          orientation={Gtk.Orientation.VERTICAL}
           halign={Gtk.Align.END}
           valign={Gtk.Align.CENTER}
         >
@@ -96,7 +97,7 @@ export default function Home() {
             </box>
           </box>
           <CalendarCard />
-        </box>
+        </Framed>
         <Clock $type="overlay" />
         <SettingsScrim $type="overlay" />
         <SettingsPanel $type="overlay" />

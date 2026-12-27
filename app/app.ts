@@ -6,12 +6,14 @@ import { closeSettings, openSettings } from "./widget/SettingsPanel"
 import { startSyncPolling, syncNow } from "./lib/sync"
 import { startClock } from "./lib/clock"
 import { startNotifier } from "./lib/notifier"
+import { loadClockFonts } from "./lib/clockFonts"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
   instanceName: "redbeansand",
   css: style,
   main() {
+    loadClockFonts(`${SRC}/..`)
     startClock()
     startWatching()
     startSyncPolling()
