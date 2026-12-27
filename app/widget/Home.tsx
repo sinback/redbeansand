@@ -5,6 +5,7 @@ import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
 import Clock from "./Clock"
+import Bean from "./Bean"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 import { createComputed } from "ags"
 import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/sync"
@@ -12,13 +13,9 @@ import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/s
 export const HOME_WINDOW = "home"
 
 // SRC is the directory containing app.ts (injected by `ags run`).
-const WALLPAPER = Gio.File.new_for_path(`${SRC}/../assets/wallpaper-plum.png`)
+// Plum background + mascot, no bean: the bean is animated on top (Bean.tsx).
+const BACKDROP = Gio.File.new_for_path(`${SRC}/../assets/bean/backdrop_plum.png`)
 
-/**
- * The redbeansand "home" window. It's a regular toplevel (not a layer-shell
- * surface) so Hyprland can tile it onto the dedicated redbeansand workspace,
- * where it acts as that workspace's backdrop + widget area.
- */
 // Spins while a sync runs (manual or timer); tinted after a failed sync.
 const syncButtonClass = createComputed(() => {
   const classes = ["icon-button", "sync-button"]
@@ -27,6 +24,11 @@ const syncButtonClass = createComputed(() => {
   return classes.join(" ")
 })
 
+/**
+ * The redbeansand "home" window. It's a regular toplevel (not a layer-shell
+ * surface) so Hyprland can tile it onto the dedicated redbeansand workspace,
+ * where it acts as that workspace's backdrop + widget area.
+ */
 export default function Home() {
   const today = createPoll("", 60_000, () =>
     GLib.DateTime.new_now_local().format("%A, %B %-d")!,
@@ -57,10 +59,11 @@ export default function Home() {
       <Gtk.Overlay>
         <Gtk.Picture
           class="wallpaper"
-          file={WALLPAPER}
+          file={BACKDROP}
           contentFit={Gtk.ContentFit.COVER}
           canShrink
         />
+        <Bean $type="overlay" />
         <box
           $type="overlay"
           class="card"

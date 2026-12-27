@@ -3,7 +3,8 @@
 A Hyprland ricing project: a gamified productivity app that lives on sinback's desktop.
 Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScript/JSX).
 
-Right now it's a dedicated `redbeansand` Hyprland workspace showing the plum bean art and a
+Right now it's a dedicated `redbeansand` Hyprland workspace with the pixel bean hopping on a
+plum backdrop (8 frames at ~12 fps, paused automatically while the workspace is hidden), and a
 calendar card: a month view that marks days with events, and an agenda for the selected day
 plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
 hover it for the last sync time or error), and the gear opens settings, where you can hide
@@ -20,7 +21,8 @@ to open it. The icon is highlighted (matugen active-workspace colors) while you'
 | Path | What |
 |------|------|
 | `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
-| `assets/` | Art. `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
+| `bean-animation/` | Bean art source (sinback's handoff, `HANDOFF.md`): `bean.py` renderer, `hop.py` hop poses, `build_assets.py` renders the app's frames into `assets/bean/`. |
+| `assets/` | Art. `bean/` holds the hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
