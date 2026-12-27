@@ -70,7 +70,12 @@ app.start({
 
 Docs: https://aylur.github.io/ags/guide/quick-start.html and https://aylur.github.io/ags/guide/first-widgets.html
 
-## Planned, not built: moods
+## Moods: mockups liked, not yet wired in
+`python moods.py` renders three scared (`shiver`, `startle`, `cower`) and three angry
+(`simmer`, `boil`, `stomp`) variants to `mockups/`, as GIFs on plum plus per-frame sheets.
+sinback liked them; when the app uses moods, the variant will be chosen by contextual rules or
+a random picker (undecided). The notes below are the original brief.
+
 Suggested approach: one renderer fed per-mood settings for body shape, palette, movement and effects. The user agreed with both directions below.
 
 **Scared**
