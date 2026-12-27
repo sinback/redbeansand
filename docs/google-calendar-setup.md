@@ -20,32 +20,36 @@ Packages: `khal vdirsyncer python-aiohttp-oauthlib` (already installed).
    can't use that one.
 3. **OAuth consent screen** (also called "Google Auth Platform"): user type *External*; fill in
    the required fields.
-4. **Publishing status: click "Publish app" to move it to *In production*.** While it's in
-   *Testing*, Google expires refresh tokens after 7 days, so you'd have to re-authorize weekly.
-   An unverified personal app is fine. During consent Google shows "Google hasn't verified this
-   app"; click *Advanced → Go to (app name)*.
+4. **Test users: add your own Google account.** The app stays in *Testing* for now, because
+   *In production* requires a homepage URL and a privacy policy URL on the Branding page.
+   **Caveat:** in Testing, Google expires refresh tokens after **7 days**, so expect to
+   re-authorize weekly (see "If authorization breaks" below). Publishing is on the TODO list.
 5. **Credentials → Create credentials → OAuth client ID → application type "Desktop app".**
    It must be *Desktop app*. vdirsyncer receives the login on a random localhost port, which
    only Desktop clients allow; a *Web application* client fails with `redirect_uri_mismatch`.
 6. Copy the **client ID** and **client secret**.
 
-## 2. Store the credentials in KWallet
+## 2. Store the credentials
 
-vdirsyncer reads both values from the Secret Service keyring (KWallet on this machine) through
-`secret-tool`, so they never appear in a config file. Run these in a terminal (each one prompts
-for the value, so it can't go through Claude Code's `!`):
+vdirsyncer reads them from two files (mode 0600) in `~/.local/share/vdirsyncer/` (mode 0700),
+next to the OAuth token it writes there. They're outside the dotfiles repo, so they never get
+committed. A keyring isn't used: none is set up on this machine, a locked keyring would break
+background syncs, and Google doesn't treat *Desktop app* client secrets as confidential.
+
+Run this in a terminal (`read` needs a TTY, so it can't go through Claude Code's `!`). Input is
+not echoed, and the values don't land in shell history:
 
 ```bash
-secret-tool store --label='vdirsyncer Google client ID' service vdirsyncer key google-client-id
-secret-tool store --label='vdirsyncer Google client secret' service vdirsyncer key google-client-secret
+install -d -m 700 ~/.local/share/vdirsyncer
+( umask 077
+  read -rsp 'Client ID: ' v && echo && printf '%s\n' "$v" > ~/.local/share/vdirsyncer/google_client_id
+  read -rsp 'Client secret: ' v && echo && printf '%s\n' "$v" > ~/.local/share/vdirsyncer/google_client_secret )
 ```
 
-Check that they're there without printing them:
+Check them:
 
 ```bash
-for k in google-client-id google-client-secret; do
-  secret-tool lookup service vdirsyncer key $k >/dev/null && echo "$k: ok" || echo "$k: MISSING"
-done
+stat -c '%a %s bytes %n' ~/.local/share/vdirsyncer/google_client_*   # expect 600 and non-zero sizes
 ```
 
 ## 3. (Optional) Choose which calendars Google exposes
@@ -83,5 +87,5 @@ journalctl --user -u vdirsyncer                  # logs
   under pyenv run it as `PYENV_VERSION=system khal`, or add
   `alias khal='PYENV_VERSION=system khal'` to your shell config. Don't set `PYENV_VERSION`
   globally: it would override pyenv for everything.
-- **If authorization breaks** (revoked access, or the token expired while the app was in
-  Testing): delete `~/.local/share/vdirsyncer/google_token` and run `vdirsyncer discover` again.
+- **If authorization breaks** (weekly while the app is in Testing, or after you revoke
+  access): delete `~/.local/share/vdirsyncer/google_token` and run `vdirsyncer discover` again.
