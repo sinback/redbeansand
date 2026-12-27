@@ -32,13 +32,14 @@ trap '[[ -z "$broadway" ]] || kill "$broadway" 2>/dev/null || true; rm -rf "$T"'
 mkdir -p -m 0700 "$T/run" "$T/home/.config/gtk-4.0"
 
 # A clean session: nothing from the caller's desktop, theme or settings.
-unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+unset RBS_SETTINGS_FILE WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
     XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" TZ=America/New_York LC_ALL=C.UTF-8
-export RBS_FREEZE_TIME="$time" RBS_SETTINGS_FILE="$T/settings.json"
+export RBS_FREEZE_TIME="$time"
 export RBS_KHAL_CONFIG="$T/fixture/khal.conf" RBS_CALENDAR_DIR="$T/fixture/cals"
 export GDK_BACKEND=broadway BROADWAY_DISPLAY=:0 GTK_THEME=Default:dark GSK_RENDERER=cairo GSETTINGS_BACKEND=memory
-printf '{"appearance":{"theme":"%s"}}' "$theme" >"$RBS_SETTINGS_FILE"
+mkdir -p "$HOME/.config/redbeansand"
+printf '{"appearance":{"theme":"%s"}}' "$theme" >"$HOME/.config/redbeansand/settings.json"
 cat >"$HOME/.config/gtk-4.0/settings.ini" <<INI
 [Settings]
 gtk-font-name=Adwaita Sans 11

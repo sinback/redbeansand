@@ -5,7 +5,6 @@ import { createComputed, createState, For, onCleanup } from "ags"
 import { calendars, calendarColors, reloadCalendars } from "../lib/calendar"
 import { calendarRowKey, calendarRows, THEMES, type CalendarRow, type Theme } from "../lib/settings"
 import Framed from "./Framed"
-import { timeFrozen } from "../lib/time"
 import { settings, setCalendarHidden, setNotifyAllCalendars, setTheme, SETTINGS_FILE } from "../lib/settingsStore"
 
 /**
@@ -65,10 +64,7 @@ export function SettingsScrim() {
 }
 
 export default function SettingsPanel() {
-  // Screenshots use a random temp file; show the usual path so they repeat.
-  const shownPath = timeFrozen
-    ? "~/.config/redbeansand/settings.json"
-    : SETTINGS_FILE.replace(GLib.get_home_dir(), "~")
+  const shownPath = SETTINGS_FILE.replace(GLib.get_home_dir(), "~")
 
   // Move keyboard focus into the panel when it opens.
   function setup(self: Gtk.Box) {

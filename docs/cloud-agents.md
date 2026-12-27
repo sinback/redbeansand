@@ -44,7 +44,7 @@ if [ -x redbeansand/dev/cloud-setup ]; then redbeansand/dev/cloud-setup; fi
   or khal on sinback's computer, bump the pins to match.
 - `dev/screenshot` runs the app on GTK's Broadway backend (no compositor), on a private D-Bus,
   with a temporary home directory, `dev/make-fixture` events and a stopped clock.
-- `RBS_FREEZE_TIME=YYYY-MM-DDTHH:MM:SS` stops the app's clock and animations. It only works for
+- `RBS_FREEZE_TIME=YYYY-MM-DDTHH:MM:SS` stops the app's clock (`dev/screenshot` turns animations off through GTK's settings). It only works for
   code that gets the time from `app/lib/time.ts`, so don't call `Date.now()` or
   `GLib.DateTime.new_now_local()` directly.
 - The month grid's "today" styling comes from GTK and follows the real date.

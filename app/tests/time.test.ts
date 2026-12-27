@@ -1,4 +1,4 @@
-import { nowLocal, parseFrozenTime, timeFrozen, unixNow } from "../lib/time"
+import { nowLocal, parseFrozenTime, unixNow } from "../lib/time"
 import { eq, ok, run, test, throws } from "./harness"
 import GLib from "gi://GLib"
 
@@ -13,7 +13,6 @@ test("rejects malformed and impossible times", async () => {
 })
 
 test("follows the real clock when not frozen", () => {
-  ok(!timeFrozen)
   ok(Math.abs(unixNow() - GLib.get_real_time() / 1_000_000) < 2)
   ok(Math.abs(nowLocal().to_unix() - unixNow()) < 2)
 })

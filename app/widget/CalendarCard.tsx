@@ -4,7 +4,7 @@ import { createComputed, createState, For, onCleanup } from "ags"
 import { visibleEvents as events, error, loaded, noCalendars, eventsOn, setViewedMonth } from "../lib/calendar"
 import { dayKey, endUnixExclusive, startOfDay, startUnix, type CalEvent } from "../lib/khal"
 import { nowMinute } from "../lib/clock"
-import { nowLocal, timeFrozen } from "../lib/time"
+import { nowLocal } from "../lib/time"
 import { eventTiming } from "../lib/relative"
 
 const AGENDA_DAYS = 7
@@ -107,7 +107,7 @@ export default function CalendarCard() {
   }
 
   function setup(cal: Gtk.Calendar) {
-    if (timeFrozen) cal.set_date(nowLocal()) // it starts on the real date
+    cal.set_date(nowLocal()) // else it asks the system clock itself
     for (const sig of ["day-selected", "notify::month", "notify::year"] as const) {
       cal.connect(sig, () => sync(cal))
     }

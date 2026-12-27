@@ -19,9 +19,6 @@ export function parseFrozenTime(text: string): number {
 const frozenText = GLib.getenv("RBS_FREEZE_TIME")
 const frozenAt = frozenText ? parseFrozenTime(frozenText) : null
 
-/** True when RBS_FREEZE_TIME is set. Animations hold still too. */
-export const timeFrozen = frozenAt !== null
-
 export function unixNow(): number {
   return frozenAt ?? Math.floor(GLib.get_real_time() / 1_000_000)
 }

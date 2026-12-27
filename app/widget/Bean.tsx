@@ -1,6 +1,5 @@
 import Gdk from "gi://Gdk?version=4.0"
 import { Gtk } from "ags/gtk4"
-import { timeFrozen } from "../lib/time"
 
 /**
  * The hopping bean: 8 pre-rendered frames (bean-animation/build_assets.py,
@@ -27,7 +26,7 @@ function frameAt(elapsedMs: number): number {
 }
 
 function animate(pic: Gtk.Picture) {
-  if (timeFrozen) return // hold frame 0
+  if (!pic.get_settings().gtkEnableAnimations) return // hold frame 0
   let start = -1
   let shown = -1
   pic.add_tick_callback((_widget, clock) => {
