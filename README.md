@@ -4,17 +4,19 @@ A Hyprland ricing project: a gamified productivity app that lives on sinback's d
 Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScript/JSX).
 
 Right now it's a dedicated `redbeansand` Hyprland workspace showing the plum bean art and a
-placeholder calendar card. Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
+calendar card: a month view that marks days with events, and an agenda for the selected day
+plus the next six. Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
 ## Layout
 
 | Path | What |
 |------|------|
-| `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; styles in `app/style.css`. |
+| `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
 | `assets/` | Art. `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
+| `dev/make-fixture` | Builds a throwaway khal setup with sample events, for testing without Google. |
 | `hypr/redbeansand.lua` | Hyprland workspace and window rules, plus the `` SUPER+` `` bind. Loaded from `hyprland.lua` in the dotfiles repo. |
 
 ## How it fits together
@@ -28,12 +30,34 @@ to open it. The icon is highlighted (matugen active-workspace colors) while you'
 - The app is **not** autostarted. The first click on the waybar icon starts it, which takes about a
   second.
 
+### Calendar data
+
+```
+Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/*/*.ics
+                                                  |
+                                     khal list --json (app/lib/khal.ts)
+                                                  |
+                              app/lib/calendar.ts (state) --> widget/CalendarCard.tsx
+```
+
+- vdirsyncer is configured in `~/dotfiles/config/.config/vdirsyncer/config`. Sync is one-way for
+  now: the Google side is `read_only`. `vdirsyncer.timer` syncs every ~15 min. The OAuth client
+  ID and secret live in KWallet (`secret-tool lookup service vdirsyncer key google-client-id`).
+- The app never parses `.ics` itself; khal handles recurrence and timezones. khal's date formats
+  must stay ISO (see `~/dotfiles/config/.config/khal/config`).
+- The app re-reads when files under `~/.local/share/calendars` change (i.e. right after a
+  sync), when you flip months, when the window is shown, and every 5 minutes.
+  `ags request -i redbeansand refresh` forces a re-read.
+- Arch's `/usr/bin/khal` uses `#!/usr/bin/env python`, which pyenv hijacks. The app runs it
+  with `PYENV_VERSION=system`; do the same in your shell.
+
 ### Changes in `~/dotfiles`
 
 - `config/.config/hypr/hyprland.lua` loads `hypr/redbeansand.lua` (inside `pcall`, so a broken
   checkout can't break Hyprland; failures show up as a notification).
 - `config/.config/waybar/config.jsonc` adds `custom/redbeansand` at the start of `modules-left` and
   hides the `redbeansand` workspace from `hyprland/workspaces`.
+- `config/.config/vdirsyncer/config` and `config/.config/khal/config` (see above).
 - `config/.config/waybar/style.css` styles `#custom-redbeansand`. The bean is drawn as a CSS
   background image, and `.active` uses the same colors as `#workspaces button.active`.
 
@@ -43,6 +67,15 @@ to open it. The icon is highlighted (matugen active-workspace colors) while you'
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector
+```
+
+To try the calendar against sample data instead of your real calendars:
+
+```bash
+dev/make-fixture /tmp/rbs-fixture
+bin/redbeansand quit
+RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cals bin/redbeansand open
+bin/redbeansand restart   # back to the real calendars
 ```
 
 Editor types are gitignored and machine-local. To regenerate them:

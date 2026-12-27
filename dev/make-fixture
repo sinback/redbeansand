@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Build a throwaway khal setup with sample events (dated relative to today),
+# for testing the calendar widget without Google:
+#
+#   dev/make-fixture /tmp/rbs-fixture
+#   bin/redbeansand quit
+#   RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cals bin/redbeansand open
+#
+# `bin/redbeansand restart` (without the variables) goes back to the real calendars.
+set -euo pipefail
+
+F="${1:?usage: make-fixture DIR}"
+rm -rf "$F/cals" "$F/data"
+mkdir -p "$F/cals/personal" "$F/cals/work" "$F/data"
+
+printf '#c0392b' >"$F/cals/personal/color"; printf 'Personal' >"$F/cals/personal/displayname"
+printf '#e3a33a' >"$F/cals/work/color";     printf 'Work'     >"$F/cals/work/displayname"
+
+TZ_NAME="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
+d() { date -d "$1" +%Y%m%d; }
+
+# event CALENDAR UID SUMMARY DTSTART DTEND [EXTRA-LINE...]
+event() {
+    local cal=$1 uid=$2 summary=$3 start=$4 end=$5
+    shift 5
+    {
+        printf 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//redbeansand//fixture//EN\nBEGIN:VEVENT\n'
+        printf 'UID:%s\nSUMMARY:%s\n%s\n%s\n' "$uid" "$summary" "$start" "$end"
+        for line in "$@"; do printf '%s\n' "$line"; done
+        printf 'END:VEVENT\nEND:VCALENDAR\n'
+    } >"$F/cals/$cal/$uid.ics"
+}
+
+event personal soup "Make red beans and rice" \
+    "DTSTART;TZID=$TZ_NAME:$(d today)T180000" "DTEND;TZID=$TZ_NAME:$(d today)T193000"
+event work standup "Standup" \
+    "DTSTART;TZID=$TZ_NAME:$(d '2 days ago')T093000" "DTEND;TZID=$TZ_NAME:$(d '2 days ago')T094500" \
+    "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR" "LOCATION:Zoom"
+event personal market "Farmers market" \
+    "DTSTART;VALUE=DATE:$(d tomorrow)" "DTEND;VALUE=DATE:$(d '2 days')"
+event personal trip "Weekend trip" \
+    "DTSTART;VALUE=DATE:$(d '5 days')" "DTEND;VALUE=DATE:$(d '8 days')"
+
+cat >"$F/khal.conf" <<EOF
+[calendars]
+  [[fixture]]
+  path = $F/cals/*
+  type = discover
+  color = auto
+[locale]
+firstweekday = 6
+timeformat = %H:%M
+dateformat = %Y-%m-%d
+longdateformat = %Y-%m-%d
+datetimeformat = %Y-%m-%d %H:%M
+longdatetimeformat = %Y-%m-%d %H:%M
+[sqlite]
+path = $F/data/khal.db
+EOF
+
+echo "fixture ready: RBS_KHAL_CONFIG=$F/khal.conf RBS_CALENDAR_DIR=$F/cals"

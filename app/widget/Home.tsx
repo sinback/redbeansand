@@ -3,6 +3,7 @@ import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
+import CalendarCard from "./CalendarCard"
 
 export const HOME_WINDOW = "home"
 
@@ -48,7 +49,7 @@ export default function Home() {
         >
           <label class="title" label="redbeansand" xalign={0} />
           <label class="subtitle" label={today} xalign={0} />
-          <Gtk.Calendar />
+          <CalendarCard />
         </box>
       </Gtk.Overlay>
     </Gtk.Window>

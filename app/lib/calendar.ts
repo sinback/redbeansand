@@ -1,0 +1,122 @@
+import GLib from "gi://GLib"
+import Gio from "gi://Gio"
+import { createState } from "ags"
+import { listCalendars, listEvents, startOfDay, type CalEvent } from "./khal"
+
+/**
+ * Calendar state shared by the widgets: the events around the month being
+ * viewed, plus load/error status.
+ *
+ * Refreshes when the viewed month changes, when files under the calendar dir
+ * change (vdirsyncer just synced), every few minutes as a fallback, and on
+ * demand via refresh().
+ */
+
+/** Where vdirsyncer writes vdirs. For testing: RBS_CALENDAR_DIR=/path */
+const CALENDAR_DIR =
+  GLib.getenv("RBS_CALENDAR_DIR") ?? `${GLib.get_user_data_dir()}/calendars`
+
+const FALLBACK_REFRESH_SECONDS = 5 * 60
+const CHANGE_DEBOUNCE_MS = 1500
+
+export const [events, setEvents] = createState<CalEvent[]>([])
+export const [error, setError] = createState<string | null>(null)
+export const [loaded, setLoaded] = createState(false)
+/** True when khal has no calendars at all (e.g. before the first vdirsyncer sync). */
+export const [noCalendars, setNoCalendars] = createState(false)
+
+/** The month being viewed (month is 1-12, like GLib). */
+let view = { year: 0, month: 0 }
+let generation = 0
+
+/**
+ * Fetch the viewed month plus a week of padding before it and two weeks
+ * after, so marks for adjacent-month days and a 7-day agenda starting on any
+ * day of the month are covered.
+ */
+export async function refresh() {
+  if (!view.year) return
+  const gen = ++generation
+  const first = GLib.DateTime.new_local(view.year, view.month, 1, 0, 0, 0)
+  const from = first.add_days(-7)!
+  const daysInMonth = GLib.Date.get_days_in_month(view.month as GLib.DateMonth, view.year)
+  try {
+    const evs = await listEvents(from, 7 + daysInMonth + 14)
+    // An empty result is ambiguous; only then pay for a second khal call.
+    const none = evs.length === 0 && (await listCalendars()).length === 0
+    if (gen !== generation) return // a newer refresh superseded this one
+    setEvents(evs)
+    setNoCalendars(none)
+    setError(null)
+  } catch (e) {
+    if (gen !== generation) return
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error(`khal: ${msg}`)
+    setError(msg.trim().split("\n").pop() ?? msg)
+  } finally {
+    if (gen === generation) setLoaded(true)
+  }
+}
+
+export function setViewedMonth(year: number, month: number) {
+  if (view.year === year && view.month === month) return
+  view = { year, month }
+  void refresh()
+}
+
+/** Events touching the given day, in display order. */
+export function eventsOn(all: CalEvent[], day: GLib.DateTime): CalEvent[] {
+  const key = startOfDay(day).format("%Y-%m-%d")!
+  return all.filter((e) => e.days.includes(key))
+}
+
+// --- change detection ------------------------------------------------------
+
+let debounce = 0
+function scheduleRefresh() {
+  if (debounce) GLib.source_remove(debounce)
+  debounce = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CHANGE_DEBOUNCE_MS, () => {
+    debounce = 0
+    void refresh()
+    return GLib.SOURCE_REMOVE
+  })
+}
+
+// Keep references so the monitors aren't garbage collected.
+const monitors = new Map<string, Gio.FileMonitor>()
+
+/**
+ * Watch CALENDAR_DIR up to two levels deep: <dir>/<account>/<collection>/*.ics.
+ * GFileMonitor isn't recursive, so newly created subdirectories get watched
+ * as they appear.
+ */
+function watch(path: string, depth: number) {
+  if (monitors.has(path) || depth < 0) return
+  const dir = Gio.File.new_for_path(path)
+  if (dir.query_file_type(Gio.FileQueryInfoFlags.NONE, null) !== Gio.FileType.DIRECTORY) return
+
+  const monitor = dir.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null)
+  monitor.connect("changed", (_m, file, _other, event) => {
+    if (event === Gio.FileMonitorEvent.CREATED || event === Gio.FileMonitorEvent.MOVED_IN) {
+      watch(file.get_path()!, depth - 1)
+    }
+    scheduleRefresh()
+  })
+  monitors.set(path, monitor)
+
+  const children = dir.enumerate_children("standard::name,standard::type", Gio.FileQueryInfoFlags.NONE, null)
+  for (let info = children.next_file(null); info; info = children.next_file(null)) {
+    if (info.get_file_type() === Gio.FileType.DIRECTORY) {
+      watch(`${path}/${info.get_name()}`, depth - 1)
+    }
+  }
+}
+
+export function startWatching() {
+  GLib.mkdir_with_parents(CALENDAR_DIR, 0o755)
+  watch(CALENDAR_DIR, 2)
+  GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, FALLBACK_REFRESH_SECONDS, () => {
+    void refresh()
+    return GLib.SOURCE_CONTINUE
+  })
+}

@@ -1,12 +1,14 @@
 import app from "ags/gtk4/app"
 import style from "./style.css"
 import Home, { HOME_WINDOW } from "./widget/Home"
+import { refresh, startWatching } from "./lib/calendar"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
   instanceName: "redbeansand",
   css: style,
   main() {
+    startWatching()
     Home()
   },
   // `ags request -i redbeansand <cmd>` lands here (used by bin/redbeansand).
@@ -15,6 +17,10 @@ app.start({
     switch (cmd) {
       case "show":
         app.get_window(HOME_WINDOW)?.present()
+        void refresh()
+        return res("ok")
+      case "refresh":
+        void refresh()
         return res("ok")
       case "hide":
         app.get_window(HOME_WINDOW)?.set_visible(false)
