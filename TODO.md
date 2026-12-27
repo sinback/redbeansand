@@ -17,13 +17,20 @@ Things an agent can do without sinback at the keyboard are marked *(solo)*.
    upload-then-settle double sync for synced ones. Also "mark done" (`✓ ` prefix) and
    delete from the agenda.
 3. **Pomodoro / timer** *(solo)*. Local-only app state (never calendar events), persisted
-   for crash recovery. Natural place for the bean to react, e.g. hop on completion.
-4. **Bean moods** (scared, angry; `bean-animation/HANDOFF.md`). Art needs sinback's eye, so
+   for crash recovery. Natural place for the bean to react, e.g. hop on completion. Timer UI should:
+   - allow user to name their own timer
+   - allow user to plan multiple timers with different names (eg. work / break / work)
+   - expose a clean interface for other AGS widgets to spawn timers in the same manner as the user
+   - implement two different visual representations: 1) a standard countdown, in a similar style to
+     our extant clock widget. 2) a more chill visual timer for slower countdowns: one that feels like
+     an ambient dashboard widget rather than a ticking clock.
+4. **Stopwatch** *(solo)*. Should re-use the clock-type timer display code where possible.
+5. **Bean moods** (scared, angry; `bean-animation/HANDOFF.md`). Art needs sinback's eye, so
    good for a separate agent producing GIF previews for review. Hook into app state later
    (timer overrun means scared, etc.).
-5. **vdirsyncer investigation**: hand off to a separate agent with
+6. **vdirsyncer investigation**: hand off to a separate agent with
    `docs/handoff/vdirsyncer-google-investigation.md`.
-6. Small *(solo)*: sync-failure notification (`OnFailure=`), smarter day marks, a separate
+7. Small *(solo)*: sync-failure notification (`OnFailure=`), smarter day marks, a separate
    faster timer for the tiny reminders pair.
 
 ## Calendar
@@ -78,3 +85,44 @@ Things an agent can do without sinback at the keyboard are marked *(solo)*.
 - [ ] Day marks lose meaning on a busy calendar (nearly every day is marked). Consider marking by
   calendar, by event count, or only for chosen calendars.
 - [ ] Notifications for upcoming events: see "Next up" #1.
+
+
+## Chrome/Appearance
+- [ ] Draft different visual representations for clock/timer/stopwatch widgets. Design ideas:
+  - more Casio/digital-watch appearance
+  - CRT-style
+  - gothic arabic numeral script
+  - analog clock
+  - *(Dec 27: Gothic and CRT are selectable styles in settings; Casio dropped; a more minimal
+    analog set aside)*
+- [ ] Improve appearance of dunst notifications, or consider our own notification implementation
+  (some ricers do this with AGS)
+
+## Gamification/Plot
+sinback is still ideating on this facet of the application in the shower. The goal is to make the
+project more fun to use (sinback wants to phase out use of other productivity apps/games to use this
+one.)
+- [ ] Add a few other types of bean to our visual repertoire. Example: black-eyed pea, chickpea,
+  puy lentil, peanut.
+- [ ] Add "create your bean" experience (meant to serve as a project setup step, or as a "fresh start"
+  if users want to use a new bean mascot.
+
+## Recipe widget
+Some of these ideas are everyday planning moves sinback already makes with Claude, but might be
+complicated to implement in software (eg. interleaving, described below).
+- [ ] Investigate extant self-hosted recipe server options. From sinback's cursory investigation so far:
+  - CookCLI (Cooklang)?
+  - Mealie?
+  - Tandoor Recipes?
+- [ ] Work on very simple/low-energy recipe cards first (cheese and crackers, yogurt with random topping)
+- [ ] Timer and notification integration (eg: check on the cookies (high priority/noisy notification),
+  check on the braise (lower priority))
+- [ ] Interleaving multiple kitchen tasks into one plan (eg. 4 lb of beef: use 1 lb for fajitas, braise
+  the other 3, all in one day's plan).
+- [ ] Local tools for recipe scaling and conversion. LLMs and humans both make volume errors; there's
+  a USDA database with standardizations like "one clove of garlic is ~3g edible material" which we
+  can probably leverage.
+
+## Fanciful widget ideas
+- [ ] Idea: investigate open-source projects reverse-engineering the Domino's pizza ordering UI (I like
+  Domino's and don't love their web interface).
