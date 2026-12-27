@@ -5,6 +5,14 @@
 local WORKSPACE = "name:redbeansand"
 local CLASS = "^io\\.Astal\\.redbeansand$"
 
+-- Repo root, derived from this file's path (<root>/hypr/redbeansand.lua).
+local ROOT = debug.getinfo(1, "S").source:match("^@(.*)/hypr/[^/]+$")
+local LAUNCHER = ROOT .. "/bin/redbeansand"
+
+-- SUPER+` : same as clicking the waybar bean. Starts the app if needed, then
+-- switches to its workspace.
+hl.bind("SUPER + grave", hl.dsp.exec_cmd(LAUNCHER .. " open"))
+
 -- The redbeansand window *is* the workspace: no gaps, borders or rounding,
 -- so it fills everything below waybar edge to edge.
 hl.workspace_rule({
