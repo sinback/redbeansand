@@ -5,7 +5,8 @@ Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScrip
 
 Right now it's a dedicated `redbeansand` Hyprland workspace showing the plum bean art and a
 calendar card: a month view that marks days with events, and an agenda for the selected day
-plus the next six. Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
+plus the next six. The gear at the card's top right opens settings, where you can hide calendars.
+Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
 ## Layout
@@ -16,7 +17,9 @@ to open it. The icon is highlighted (matugen active-workspace colors) while you'
 | `assets/` | Art. `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
+| `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
 | `dev/make-fixture` | Builds a throwaway khal setup with sample events, for testing without Google. |
+| `dev/test` | Test runner: bundles each test with `ags bundle` and runs it under gjs. |
 | `hypr/redbeansand.lua` | Hyprland workspace and window rules, plus the `` SUPER+` `` bind. Loaded from `hyprland.lua` in the dotfiles repo. |
 
 ## How it fits together
@@ -49,8 +52,24 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
 - The app re-reads when files under `~/.local/share/calendars` change (i.e. right after a
   sync), when you flip months, when the window is shown, and every 5 minutes.
   `ags request -i redbeansand refresh` forces a re-read.
+- khal calls retry with exponential backoff and jitter (`app/lib/retry.ts`) when khal's SQLite
+  cache is locked by another khal. Refreshes are single-flight.
 - Arch's `/usr/bin/khal` uses `#!/usr/bin/env python`, which pyenv hijacks. The app runs it
   with `PYENV_VERSION=system`; do the same in your shell.
+
+### Settings
+
+- Stored in `~/.config/redbeansand/settings.json` (override: `RBS_SETTINGS_FILE`), saved on
+  every change. A missing or broken file falls back to defaults with a warning in the log.
+- `calendar.hidden` lists khal calendar names hidden from the card. They keep syncing. If a
+  hidden calendar is renamed or removed, it's listed as "(not found)" so it can be un-hidden.
+- The settings "dialog" is an overlay inside the home window, not a separate window, so Hyprland
+  doesn't tile it. A scrim makes it modal; Esc or clicking outside closes it.
+
+### Requests
+
+`ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `settings`,
+`settings close`.
 
 ### Changes in `~/dotfiles`
 
@@ -65,6 +84,7 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
 ## Development
 
 ```bash
+dev/test                  # unit tests (dev/test settings  runs just settings.test.ts)
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector
@@ -78,6 +98,11 @@ bin/redbeansand quit
 RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cals bin/redbeansand open
 bin/redbeansand restart   # back to the real calendars
 ```
+
+Tests cover pure logic (khal output parsing, retry/backoff, settings). Keep I/O and reactive
+state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
+(file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
+tests never touch your real settings or calendars.
 
 Editor types are gitignored and machine-local. To regenerate them:
 

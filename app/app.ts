@@ -2,6 +2,7 @@ import app from "ags/gtk4/app"
 import style from "./style.css"
 import Home, { HOME_WINDOW } from "./widget/Home"
 import { refresh, startWatching } from "./lib/calendar"
+import { closeSettings, openSettings } from "./widget/SettingsPanel"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -21,6 +22,11 @@ app.start({
         return res("ok")
       case "refresh":
         void refresh()
+        return res("ok")
+      case "settings":
+        app.get_window(HOME_WINDOW)?.present()
+        if (argv[1] === "close") closeSettings()
+        else openSettings()
         return res("ok")
       case "hide":
         app.get_window(HOME_WINDOW)?.set_visible(false)

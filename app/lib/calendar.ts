@@ -1,11 +1,14 @@
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
-import { createState } from "ags"
+import { createComputed, createState } from "ags"
 import { listCalendars, listEvents, startOfDay, type CalEvent } from "./khal"
+import { filterHidden } from "./settings"
+import { settings } from "./settingsStore"
 
 /**
  * Calendar state shared by the widgets: the events around the month being
- * viewed, plus load/error status.
+ * viewed (all of them, plus `visibleEvents` with hidden calendars filtered
+ * out), the calendars khal knows about, and load/error status.
  *
  * Refreshes when the viewed month changes, when files under the calendar dir
  * change (vdirsyncer just synced), every few minutes as a fallback, and on
@@ -24,6 +27,41 @@ export const [error, setError] = createState<string | null>(null)
 export const [loaded, setLoaded] = createState(false)
 /** True when khal has no calendars at all (e.g. before the first vdirsyncer sync). */
 export const [noCalendars, setNoCalendars] = createState(false)
+
+/** Events minus calendars hidden in settings. What the widgets should show. */
+export const visibleEvents = createComputed(() =>
+  filterHidden(events(), settings().calendar.hidden),
+)
+
+/** Calendar names from `khal printcalendars`, refreshed by reloadCalendars(). */
+export const [calendars, setCalendars] = createState<string[]>([])
+
+/**
+ * Calendar name -> color, collected from every event seen this session.
+ * khal's printcalendars doesn't report colors, so calendars with no events
+ * fetched yet have no entry.
+ */
+export const [calendarColors, setCalendarColors] = createState<Record<string, string>>({})
+
+function rememberColors(evs: CalEvent[]) {
+  const current = calendarColors.peek()
+  let next: Record<string, string> | null = null
+  for (const e of evs) {
+    if (e.color && current[e.calendar] !== e.color) {
+      next ??= { ...current }
+      next[e.calendar] = e.color
+    }
+  }
+  if (next) setCalendarColors(next)
+}
+
+export async function reloadCalendars() {
+  try {
+    setCalendars(await listCalendars())
+  } catch (e) {
+    console.error(`khal printcalendars: ${e instanceof Error ? e.message : e}`)
+  }
+}
 
 /** The month being viewed (month is 1-12, like GLib). */
 let view = { year: 0, month: 0 }
@@ -68,6 +106,7 @@ async function fetchViewed() {
     const evs = await listEvents(from, 7 + daysInMonth + 14)
     // An empty result is ambiguous; only then pay for a second khal call.
     const none = evs.length === 0 && (await listCalendars()).length === 0
+    rememberColors(evs)
     setEvents(evs)
     setNoCalendars(none)
     setError(null)
@@ -135,6 +174,7 @@ function watch(path: string, depth: number) {
 }
 
 export function startWatching() {
+  void reloadCalendars()
   GLib.mkdir_with_parents(CALENDAR_DIR, 0o755)
   watch(CALENDAR_DIR, 2)
   GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, FALLBACK_REFRESH_SECONDS, () => {

@@ -1,0 +1,120 @@
+import GLib from "gi://GLib"
+import Pango from "gi://Pango"
+import { Gtk } from "ags/gtk4"
+import { createComputed, createState, For, onCleanup } from "ags"
+import { calendars, calendarColors, reloadCalendars } from "../lib/calendar"
+import { calendarRowKey, calendarRows, type CalendarRow } from "../lib/settings"
+import { settings, setCalendarHidden, SETTINGS_FILE } from "../lib/settingsStore"
+
+/**
+ * In-window settings "dialog": a card overlaid on the home window (plus a
+ * scrim that makes it modal), rather than a separate toplevel that Hyprland
+ * would tile next to the app.
+ */
+
+export const [settingsOpen, setSettingsOpen] = createState(false)
+
+export function openSettings() {
+  void reloadCalendars()
+  setSettingsOpen(true)
+}
+
+export function closeSettings() {
+  setSettingsOpen(false)
+}
+
+const rows = createComputed(() => calendarRows(calendars(), settings().calendar.hidden))
+
+function CalendarRowView({ name, missing }: CalendarRow) {
+  return (
+    <box class="calendar-row" spacing={10}>
+      <box
+        class="dot"
+        valign={Gtk.Align.CENTER}
+        css={calendarColors.as((c) => (c[name] ? `background-color: ${c[name]};` : ""))}
+      />
+      <label
+        class={missing ? "name missing" : "name"}
+        label={missing ? `${name} (not found)` : name}
+        tooltipText={name}
+        xalign={0}
+        hexpand
+        ellipsize={Pango.EllipsizeMode.END}
+        maxWidthChars={34}
+      />
+      <Gtk.Switch
+        valign={Gtk.Align.CENTER}
+        active={settings.as((s) => !s.calendar.hidden.includes(name))}
+        onNotifyActive={(self) => setCalendarHidden(name, !self.active)}
+      />
+    </box>
+  )
+}
+
+/** Full-window dimmer under the panel; clicking it closes the panel. */
+export function SettingsScrim() {
+  return (
+    <box class="scrim" visible={settingsOpen} hexpand vexpand>
+      <Gtk.GestureClick onPressed={closeSettings} />
+    </box>
+  )
+}
+
+export default function SettingsPanel() {
+  const shownPath = SETTINGS_FILE.replace(GLib.get_home_dir(), "~")
+
+  // Move keyboard focus into the panel when it opens.
+  function setup(self: Gtk.Box) {
+    onCleanup(
+      settingsOpen.subscribe(() => {
+        if (settingsOpen.peek()) self.child_focus(Gtk.DirectionType.TAB_FORWARD)
+      }),
+    )
+  }
+
+  return (
+    <box
+      $={setup}
+      class="settings-panel"
+      orientation={Gtk.Orientation.VERTICAL}
+      halign={Gtk.Align.CENTER}
+      valign={Gtk.Align.CENTER}
+      visible={settingsOpen}
+    >
+      <box class="header">
+        <label class="title" label="Settings" hexpand xalign={0} />
+        <button class="icon-button" tooltipText="Close (Esc)" onClicked={closeSettings}>
+          <Gtk.Image iconName="window-close-symbolic" />
+        </button>
+      </box>
+
+      <label class="section" label="Calendars" xalign={0} />
+      <label
+        class="hint"
+        label="Hidden calendars keep syncing from Google; they just aren't shown on the card."
+        wrap
+        maxWidthChars={44}
+        xalign={0}
+      />
+      <Gtk.ScrolledWindow
+        class="calendar-list"
+        hscrollbarPolicy={Gtk.PolicyType.NEVER}
+        propagateNaturalHeight
+        maxContentHeight={420}
+      >
+        <box orientation={Gtk.Orientation.VERTICAL}>
+          <For each={rows} id={calendarRowKey}>
+            {(r) => <CalendarRowView name={r.name} missing={r.missing} />}
+          </For>
+        </box>
+      </Gtk.ScrolledWindow>
+
+      <box class="footer">
+        <label class="hint path" label={`Saved to ${shownPath}`} hexpand xalign={0} />
+        <button class="done" onClicked={closeSettings}>
+          <label label="Done" />
+        </button>
+      </box>
+    </box>
+  )
+}

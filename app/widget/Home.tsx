@@ -1,9 +1,10 @@
 import app from "ags/gtk4/app"
-import { Gtk } from "ags/gtk4"
+import { Gdk, Gtk } from "ags/gtk4"
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
+import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 
 export const HOME_WINDOW = "home"
 
@@ -33,6 +34,15 @@ export default function Home() {
         return true
       }}
     >
+      <Gtk.EventControllerKey
+        onKeyPressed={(_c, keyval) => {
+          if (keyval === Gdk.KEY_Escape && settingsOpen.peek()) {
+            closeSettings()
+            return true
+          }
+          return false
+        }}
+      />
       <Gtk.Overlay>
         <Gtk.Picture
           class="wallpaper"
@@ -43,14 +53,30 @@ export default function Home() {
         <box
           $type="overlay"
           class="card"
+          // Modal settings: keep keyboard focus and clicks out of the card.
+          sensitive={settingsOpen.as((open) => !open)}
           orientation={Gtk.Orientation.VERTICAL}
           halign={Gtk.Align.END}
           valign={Gtk.Align.CENTER}
         >
-          <label class="title" label="redbeansand" xalign={0} />
-          <label class="subtitle" label={today} xalign={0} />
+          <box class="card-header">
+            <box orientation={Gtk.Orientation.VERTICAL} hexpand>
+              <label class="title" label="redbeansand" xalign={0} />
+              <label class="subtitle" label={today} xalign={0} />
+            </box>
+            <button
+              class="icon-button"
+              valign={Gtk.Align.START}
+              tooltipText="Settings"
+              onClicked={openSettings}
+            >
+              <Gtk.Image iconName="emblem-system-symbolic" />
+            </button>
+          </box>
           <CalendarCard />
         </box>
+        <SettingsScrim $type="overlay" />
+        <SettingsPanel $type="overlay" />
       </Gtk.Overlay>
     </Gtk.Window>
   )

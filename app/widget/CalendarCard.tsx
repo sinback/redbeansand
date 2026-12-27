@@ -1,7 +1,7 @@
 import GLib from "gi://GLib"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For, onCleanup } from "ags"
-import { events, error, loaded, noCalendars, eventsOn, setViewedMonth } from "../lib/calendar"
+import { visibleEvents as events, error, loaded, noCalendars, eventsOn, setViewedMonth } from "../lib/calendar"
 import { dayKey, startOfDay, type CalEvent } from "../lib/khal"
 
 const AGENDA_DAYS = 7

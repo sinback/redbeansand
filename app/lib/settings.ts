@@ -1,0 +1,111 @@
+/**
+ * redbeansand settings: data shape, parsing and pure updates.
+ *
+ * No I/O or reactive state here, so it can be unit-tested. The live store
+ * (file + state) is in ./settingsStore.ts.
+ */
+
+export interface Settings {
+  calendar: {
+    /** khal calendar names (displaynames) hidden from the widget. Still synced. */
+    hidden: string[]
+  }
+}
+
+export const DEFAULT_SETTINGS: Settings = { calendar: { hidden: [] } }
+
+export interface ParseResult {
+  settings: Settings
+  /** Set when the input was unusable and defaults (or partial values) were used. */
+  warning?: string
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+}
+
+/**
+ * Parse the settings file's contents (null = no file). Never throws: a missing,
+ * corrupt or partially invalid file falls back to defaults for whatever can't
+ * be used, so a bad hand edit can't stop the app from starting.
+ */
+export function parseSettings(text: string | null): ParseResult {
+  if (text === null || text.trim() === "") return { settings: DEFAULT_SETTINGS }
+
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch (e) {
+    return { settings: DEFAULT_SETTINGS, warning: `settings file is not valid JSON: ${e}` }
+  }
+  if (!isObject(raw)) {
+    return { settings: DEFAULT_SETTINGS, warning: "settings file is not a JSON object" }
+  }
+
+  const calendar = isObject(raw.calendar) ? raw.calendar : {}
+  const hiddenRaw = calendar.hidden ?? []
+  if (!Array.isArray(hiddenRaw)) {
+    return { settings: DEFAULT_SETTINGS, warning: "calendar.hidden is not an array" }
+  }
+  const hidden = normalizeNames(hiddenRaw.filter((n): n is string => typeof n === "string"))
+  const warning =
+    hidden.length !== hiddenRaw.length ? "ignored non-string or duplicate calendar.hidden entries" : undefined
+
+  return { settings: { calendar: { hidden } }, warning }
+}
+
+export function serializeSettings(settings: Settings): string {
+  return JSON.stringify(settings, null, 2) + "\n"
+}
+
+function normalizeNames(names: string[]): string[] {
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b))
+}
+
+/**
+ * Return settings with `name` hidden or shown. Returns the *same object* when
+ * nothing changes, so reactive state (compared with Object.is) doesn't fire.
+ */
+export function withCalendarHidden(settings: Settings, name: string, hidden: boolean): Settings {
+  const isHidden = settings.calendar.hidden.includes(name)
+  if (isHidden === hidden) return settings
+  const next = hidden
+    ? [...settings.calendar.hidden, name]
+    : settings.calendar.hidden.filter((n) => n !== name)
+  return { ...settings, calendar: { ...settings.calendar, hidden: normalizeNames(next) } }
+}
+
+/** Drop items belonging to hidden calendars. */
+export function filterHidden<T extends { calendar: string }>(items: T[], hidden: string[]): T[] {
+  if (hidden.length === 0) return items
+  const set = new Set(hidden)
+  return items.filter((i) => !set.has(i.calendar))
+}
+
+export interface CalendarRow {
+  name: string
+  /** Hidden in settings but unknown to khal (renamed or removed). */
+  missing: boolean
+}
+
+/**
+ * Rows for the settings list: known calendars sorted by name, then hidden
+ * calendars khal no longer knows about (so they can still be un-hidden).
+ */
+export function calendarRows(known: string[], hidden: string[]): CalendarRow[] {
+  const sorted = [...new Set(known)].sort((a, b) => a.localeCompare(b))
+  const stale = hidden.filter((h) => !sorted.includes(h))
+  return [
+    ...sorted.map((name) => ({ name, missing: false })),
+    ...stale.map((name) => ({ name, missing: true })),
+  ]
+}
+
+/**
+ * Stable key for a row widget. It includes `missing` so a row is rebuilt
+ * when a calendar goes from unknown to known (e.g. khal's list arrives after
+ * the panel was built), but not when it's merely hidden or shown.
+ */
+export function calendarRowKey(row: CalendarRow): string {
+  return `${row.missing ? "missing" : "known"}:${row.name}`
+}

@@ -133,3 +133,121 @@ calendar > grid > label.today:checked {
   font-size: 11px;
   opacity: 0.65;
 }
+
+/* --- card header + icon buttons ----------------------------------------- */
+
+.card-header {
+  margin-bottom: 0;
+}
+
+button.icon-button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 6px;
+  color: alpha(@rbs_cream, 0.75);
+}
+
+button.icon-button:hover {
+  background-color: alpha(@rbs_ray, 0.2);
+  color: @rbs_cream;
+}
+
+button.icon-button:active {
+  background-color: alpha(@rbs_ray, 0.35);
+}
+
+/* --- settings "dialog" --------------------------------------------------- */
+
+.scrim {
+  background-color: alpha(black, 0.45);
+}
+
+.settings-panel {
+  min-width: 380px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 2px solid @rbs_ray;
+  background-color: @rbs_plum;
+  box-shadow: 6px 6px 0 alpha(black, 0.35);
+}
+
+.settings-panel .header .title {
+  font-size: 20px;
+  font-weight: 800;
+  color: @rbs_ray;
+}
+
+.settings-panel .section {
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: @rbs_ray;
+}
+
+.settings-panel .hint {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+
+.settings-panel .calendar-list {
+  margin: 4px 0 12px;
+}
+
+.calendar-row {
+  padding: 6px 2px;
+  border-bottom: 1px solid alpha(@rbs_ray, 0.15);
+}
+
+.calendar-row .dot {
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 5px;
+  background-color: alpha(@rbs_cream, 0.4);
+}
+
+.calendar-row .name.missing {
+  opacity: 0.55;
+  font-style: italic;
+}
+
+switch {
+  background-color: alpha(@rbs_cream, 0.2);
+  border: 1px solid alpha(@rbs_ray, 0.3);
+}
+
+switch:checked {
+  background-color: @rbs_bean;
+  border-color: @rbs_ray;
+}
+
+switch > slider {
+  background-color: @rbs_cream;
+  box-shadow: none;
+}
+
+.settings-panel .footer {
+  margin-top: 4px;
+}
+
+.settings-panel .footer .path {
+  margin-bottom: 0;
+}
+
+button.done {
+  padding: 4px 18px;
+  border-radius: 8px;
+  border: 2px solid @rbs_ray;
+  background: alpha(@rbs_ray, 0.15);
+  box-shadow: none;
+  color: @rbs_cream;
+  font-weight: 800;
+}
+
+button.done:hover {
+  background: alpha(@rbs_ray, 0.3);
+}
