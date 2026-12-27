@@ -97,6 +97,9 @@ Things an agent can do without sinback at the keyboard are marked *(solo)*.
     analog set aside)*
 - [ ] Improve appearance of dunst notifications, or consider our own notification implementation
   (some ricers do this with AGS)
+- [ ] Investigate popular transparency handling in AGS these days. Hyprland blur, GTK theming,
+  animations? sinback vaguely remembers that "Glass" is hot right now? They like the idea of a
+  ripple animation following the mouse within one of our widgets.
 
 ## Gamification/Plot
 sinback is still ideating on this facet of the application in the shower. The goal is to make the
@@ -122,6 +125,24 @@ complicated to implement in software (eg. interleaving, described below).
 - [ ] Local tools for recipe scaling and conversion. LLMs and humans both make volume errors; there's
   a USDA database with standardizations like "one clove of garlic is ~3g edible material" which we
   can probably leverage.
+
+## Other status widget
+- [ ] Before working on these, we need a launcher-type utility for spawning them, because they shouldn't
+  take up screen real estate by default. Idea so far is partial, not complete, and I'd like your input
+  before starting.
+  Idea so far: sinback likes Rofi and would like one to pop up when `/` is pressed.
+  Eg: In the first TODO below, the so that the UI is: typing `/`, then selecting `tops` in the
+  rofi list, or just typing in `/tops` and Return to start the tops programs.
+  sinback is open to discussion on how to present the widgets; so far they're thinking a modal preview
+  (no nested modals allowed, but maybe concurrent ones should be? we could use a visual workspace switcher
+  *within* the Hyprland workspace... okay, now they'd like to continue with discussion with the agent
+  to implement this.
+- [ ] Investigate all the different `top`-type programs that are popular these days, discuss with sinback,
+  then work on presenting their information in AGS widgets. We should probably just use kitty windows for this;
+  this would be a good time to prioritize chrome investigation into AGS transparency; see "Chrome/Appearance"
+  section above.
+- [ ] Expose `nmcli device wifi list` in a widget. Could use a kitty window for this, might want to parse and
+  re-present it to the user (I think this could improve legibility of the signal strength, eg.)
 
 ## Fanciful widget ideas
 - [ ] Idea: investigate open-source projects reverse-engineering the Domino's pizza ordering UI (I like
