@@ -38,8 +38,8 @@ notifications in the app yet.
   `vdirsyncer sync redbeansand_reminders`.
 - **Google keeps the VALARM.** `TRIGGER:-PT10M` came back as `TRIGGER:-P0DT0H10M0S`, and the
   alarm's DESCRIPTION was replaced with "This is an event reminder". Google added no default
-  alarm. *Pending:* sinback to confirm the phone actually notified (test event at 23:47 EST,
-  alarm 23:37).
+  alarm. **Confirmed on sinback's Android phone:** the alarm fired (it was in Notification
+  History; Do Not Disturb kept it out of the pull-down).
 - **Google rewrites uploaded events** (its own PRODID, CREATED/LAST-MODIFIED, STATUS,
   TRANSP, empty LOCATION, normalized TRIGGER). So the sync *after* an upload always pulls
   Google's copy back down.
@@ -55,8 +55,7 @@ notifications in the app yet.
 
 ## Open questions / next steps
 
-- [ ] Phone notification confirmed? (Is Google's notification enough, or do we still need
-      our own on desktop? We need our own on desktop regardless.)
+- [x] Phone notification confirmed (Dec 26 2026). Desktop still needs our own notifications.
 - [x] Deletion path (tested): delete the local `.ics`, then sync, and it's gone from Google.
       **Caveat:** deleting the *last* reminder empties the local collection, and vdirsyncer
       refuses ("Storage ... was completely emptied") as protection against a wiped
