@@ -61,6 +61,7 @@ vdirsyncer syncs all of them (`collections = ["from b"]`).
 
 ```bash
 vdirsyncer discover   # opens a browser to approve access; saves ~/.local/share/vdirsyncer/google_token
+                      # (if the browser page doesn't react, Ctrl-C and run it again)
 vdirsyncer sync
 vdirsyncer metasync   # calendar names and colors
 PYENV_VERSION=system khal list today 7d
@@ -79,10 +80,14 @@ journalctl --user -u vdirsyncer                  # logs
 
 - **Sync is one-way.** The Google side is `read_only = true`: local edits are discarded, and
   Google always wins. Revisit this when redbeansand starts creating events.
-- **Only events sync** (`item_types = ["VEVENT"]`). Google *Reminders* aren't available over
-  CalDAV (see `TODO.md`).
-- **The sync window is limited:** from a year back to two years ahead (`start_date` /
-  `end_date`).
+- **No sync filters (full history).** Any `item_types` / `start_date` / `end_date` makes
+  Google return hrefs for split recurring series (`…_R20240121T210000@google.com`) that it
+  then 404s on, failing the whole calendar with `NotFoundError`. Unfiltered, the first sync
+  is ~8k events (~33 MB), and later no-change syncs take a few seconds. Google *Reminders*
+  aren't available over CalDAV either way (see `TODO.md`).
+- **The first khal run after a big sync is slow** (it indexes every event into
+  `~/.cache/khal/khal.db`). Other khal runs can fail with `database is locked` meanwhile;
+  redbeansand retries.
 - **Running khal in a shell:** Arch's `/usr/bin/khal` starts with `#!/usr/bin/env python`, so
   under pyenv run it as `PYENV_VERSION=system khal`, or add
   `alias khal='PYENV_VERSION=system khal'` to your shell config. Don't set `PYENV_VERSION`

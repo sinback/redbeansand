@@ -15,4 +15,6 @@
   `vdirsyncer.service` that sends a notification, and/or a status line on the calendar card.
 - [ ] Two-way sync / creating events from redbeansand (flip vdirsyncer's `read_only`, decide on
   `conflict_resolution`).
+- [ ] Day marks lose meaning on a busy calendar (nearly every day is marked). Consider marking by
+  calendar, by event count, or only for chosen calendars.
 - [ ] Notifications for upcoming events (dunst, or a redbeansand notification surface).

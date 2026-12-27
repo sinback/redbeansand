@@ -99,11 +99,6 @@ function toEvent(raw: RawEvent): CalEvent {
   }
 }
 
-/**
- * Events overlapping [from, from + days). khal prints one JSON array per day,
- * repeating multi-day events on each day, so results are de-duplicated by
- * (uid, start) and sorted (all-day first, then by start time).
- */
 function khalArgv(...args: string[]): string[] {
   return [
     // Arch's /usr/bin/khal uses `#!/usr/bin/env python`; with pyenv on PATH that
@@ -116,16 +111,49 @@ function khalArgv(...args: string[]): string[] {
   ]
 }
 
+const LOCK_RETRIES = 3
+const LOCK_RETRY_MS = 2000
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) =>
+    GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+      resolve()
+      return GLib.SOURCE_REMOVE
+    }),
+  )
+}
+
+/**
+ * Run khal, retrying if its SQLite cache is locked by another khal process
+ * (e.g. one in a terminal, or one re-indexing after a big sync). khal itself
+ * only waits 5 s for the lock.
+ */
+async function khal(...args: string[]): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await execAsync(khalArgv(...args))
+    } catch (e) {
+      const locked = String(e instanceof Error ? e.message : e).includes("database is locked")
+      if (!locked || attempt >= LOCK_RETRIES) throw e
+      console.warn(`khal: database locked, retrying (${attempt + 1}/${LOCK_RETRIES})`)
+      await sleep(LOCK_RETRY_MS)
+    }
+  }
+}
+
 /** Names of the calendars khal knows about. */
 export async function listCalendars(): Promise<string[]> {
-  const out = await execAsync(khalArgv("printcalendars"))
+  const out = await khal("printcalendars")
   return out.split("\n").filter((l) => l.trim() !== "")
 }
 
+/**
+ * Events overlapping [from, from + days). khal prints one JSON array per day,
+ * repeating multi-day events on each day, so results are de-duplicated by
+ * (uid, start) and sorted (all-day first, then by start time).
+ */
 export async function listEvents(from: GLib.DateTime, days: number): Promise<CalEvent[]> {
-  const out = await execAsync(
-    khalArgv("list", ...FIELDS.flatMap((f) => ["--json", f]), dayKey(from), `${days}d`),
-  )
+  const out = await khal("list", ...FIELDS.flatMap((f) => ["--json", f]), dayKey(from), `${days}d`)
   const seen = new Map<string, CalEvent>()
 
   for (const line of out.split("\n")) {

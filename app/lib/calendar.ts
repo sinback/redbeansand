@@ -27,34 +27,56 @@ export const [noCalendars, setNoCalendars] = createState(false)
 
 /** The month being viewed (month is 1-12, like GLib). */
 let view = { year: 0, month: 0 }
-let generation = 0
+
+// Single-flight: at most one khal run at a time. khal serializes on its
+// SQLite cache anyway, and during a big vdirsyncer sync the file monitor
+// fires constantly, so concurrent runs would just pile up on the lock.
+let inFlight = false
+let pending = false
 
 /**
  * Fetch the viewed month plus a week of padding before it and two weeks
  * after, so marks for adjacent-month days and a 7-day agenda starting on any
  * day of the month are covered.
+ *
+ * Calls made while a fetch is running coalesce into one follow-up fetch,
+ * which also picks up a month change that happened in the meantime.
  */
 export async function refresh() {
   if (!view.year) return
-  const gen = ++generation
-  const first = GLib.DateTime.new_local(view.year, view.month, 1, 0, 0, 0)
+  if (inFlight) {
+    pending = true
+    return
+  }
+  inFlight = true
+  try {
+    do {
+      pending = false
+      await fetchViewed()
+    } while (pending)
+  } finally {
+    inFlight = false
+  }
+}
+
+async function fetchViewed() {
+  const { year, month } = view
+  const first = GLib.DateTime.new_local(year, month, 1, 0, 0, 0)
   const from = first.add_days(-7)!
-  const daysInMonth = GLib.Date.get_days_in_month(view.month as GLib.DateMonth, view.year)
+  const daysInMonth = GLib.Date.get_days_in_month(month as GLib.DateMonth, year)
   try {
     const evs = await listEvents(from, 7 + daysInMonth + 14)
     // An empty result is ambiguous; only then pay for a second khal call.
     const none = evs.length === 0 && (await listCalendars()).length === 0
-    if (gen !== generation) return // a newer refresh superseded this one
     setEvents(evs)
     setNoCalendars(none)
     setError(null)
   } catch (e) {
-    if (gen !== generation) return
     const msg = e instanceof Error ? e.message : String(e)
     console.error(`khal: ${msg}`)
     setError(msg.trim().split("\n").pop() ?? msg)
   } finally {
-    if (gen === generation) setLoaded(true)
+    setLoaded(true)
   }
 }
 
