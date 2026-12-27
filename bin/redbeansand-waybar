@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Waybar custom module for redbeansand (long-running; "return-type": "json").
+#
+# Prints a JSON line whenever the redbeansand workspace becomes active or
+# inactive. The bean itself is drawn by waybar CSS as a background image, and
+# the "active" class gets the same matugen colors as the active workspace button.
+set -uo pipefail
+
+WORKSPACE="redbeansand"
+SOCKET="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+
+last=""
+emit() {
+    local class=""
+    [[ "$1" == "$WORKSPACE" ]] && class="active"
+    [[ "$class" == "$last" ]] && return
+    last="$class"
+    # Waybar hides custom modules with empty text, so use a single space.
+    printf '{"text": " ", "tooltip": "redbeansand", "class": "%s"}\n' "$class"
+}
+
+# Initial state: force a print even if inactive.
+last="unset"
+emit "$(hyprctl activeworkspace -j | jq -r .name)"
+
+# Clean up socat when waybar stops or reloads us.
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+
+while IFS= read -r line; do
+    case "$line" in
+        workspace\>\>*)  emit "${line#*>>}" ;;          # workspace>>NAME
+        focusedmon\>\>*) emit "${line#*>>*,}" ;;        # focusedmon>>MONITOR,NAME
+    esac
+done < <(socat -u "UNIX-CONNECT:$SOCKET" -)
