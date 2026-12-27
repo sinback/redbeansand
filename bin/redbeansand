@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# redbeansand launcher.
+#
+#   redbeansand [open]   start the app if needed, show it, switch to its workspace
+#   redbeansand start    start the app in the background (no workspace switch)
+#   redbeansand restart  quit + start (pick up code changes)
+#   redbeansand quit     stop the app
+#   redbeansand log      follow the app's log
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+INSTANCE="redbeansand"
+WORKSPACE="name:redbeansand"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/redbeansand"
+LOG="$STATE_DIR/ags.log"
+
+running() {
+    ags list 2>/dev/null | grep -qx "$INSTANCE"
+}
+
+start() {
+    running && return 0
+    mkdir -p "$STATE_DIR"
+    # setsid: detach so the app outlives whatever launched us (e.g. waybar).
+    setsid -f ags run "$ROOT/app/app.ts" >"$LOG" 2>&1 </dev/null
+    for _ in {1..50}; do
+        running && return 0
+        sleep 0.1
+    done
+    notify-send -a redbeansand "redbeansand failed to start" "See $LOG" || true
+    return 1
+}
+
+quit() {
+    running || return 0
+    ags quit -i "$INSTANCE" >/dev/null 2>&1 || true
+    for _ in {1..30}; do
+        running || return 0
+        sleep 0.1
+    done
+}
+
+focus_workspace() {
+    hyprctl -q dispatch "hl.dsp.focus({ workspace = \"$WORKSPACE\" })"
+}
+
+case "${1:-open}" in
+    open)
+        start
+        focus_workspace
+        ags request -i "$INSTANCE" show >/dev/null
+        ;;
+    start) start ;;
+    restart) quit; start ;;
+    quit) quit ;;
+    log) exec tail -F "$LOG" ;;
+    *)
+        sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac

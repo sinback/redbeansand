@@ -1,0 +1,58 @@
+/* Palette sampled from assets/wallpaper-plum.png */
+@define-color rbs_plum #2b1630;
+@define-color rbs_plum_light #3d2244;
+@define-color rbs_bean #700f0e;
+@define-color rbs_ray #e3a33a;
+@define-color rbs_cream #f3e3cf;
+
+window {
+  background-color: @rbs_plum;
+  color: @rbs_cream;
+}
+
+.card {
+  margin: 48px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 2px solid @rbs_ray;
+  background-color: alpha(@rbs_plum, 0.88);
+  box-shadow: 6px 6px 0 alpha(black, 0.35);
+}
+
+.card .title {
+  font-size: 22px;
+  font-weight: 800;
+  color: @rbs_ray;
+}
+
+.card .subtitle {
+  font-size: 13px;
+  margin-bottom: 12px;
+  opacity: 0.85;
+}
+
+calendar {
+  background-color: transparent;
+  border: none;
+  color: @rbs_cream;
+}
+
+calendar > header {
+  border-bottom: 1px solid alpha(@rbs_ray, 0.4);
+}
+
+calendar > grid > label.today {
+  background-color: @rbs_bean;
+  color: @rbs_cream;
+  border-radius: 6px;
+  box-shadow: inset 0 -2px @rbs_ray;
+}
+
+calendar > grid > label.day-number:selected {
+  background-color: alpha(@rbs_ray, 0.3);
+  border-radius: 6px;
+}
+
+calendar > grid > label.other-month {
+  opacity: 0.35;
+}
