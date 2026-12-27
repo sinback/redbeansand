@@ -1,0 +1,31 @@
+This is redbeansand, a Hyprland ricing project for personal use by sinback.
+
+The project name is a pun on "red beans and rice." sinback is considering whether to make its proper name "Red Bean Sand" or just "`redbeansand`".
+
+The long-term trajectory of this project is to develop a gamified productivity app that lives in sinback's desktop. Basically, a personalized cross between titles like Virtual Cottage or Rusty's Retirement, and a performant, highly personalized desktop rice. This is a project where visual style and functionality both matter.
+
+## Where to look
+
+- `README.md`: how the app works today: layout, data flow, settings, development. Update it when you change any of that.
+- `TODO.md`: what's next. Items marked *(solo)* can be done without sinback at the keyboard. sinback edits this file too, so keep their changes.
+- `docs/`: designs, setup steps and research; `docs/handoff/` has briefs for other agents.
+- `~/dotfiles` (Stow-managed, only on sinback's computer): their Hyprland, waybar, khal and vdirsyncer config.
+
+## Where things stand
+
+- **Working:** the redbeansand workspace with its waybar button, the animated bean, clock and calendar cards, one-way Google Calendar sync, desktop notifications for event alarms, and selectable card styles.
+- **Calendar, still to do:** adding reminders from the app (storage and two-way sync for redbeansand's own reminders calendar already work), then creating events in Google Calendar. Every other Google calendar stays read-only for now.
+- **Notifications** go through dunst. Whether to build our own is undecided.
+- **Later:** timers, stopwatches, TODOs, quests, and cooking (recipes tied into timers, pantry info). Recipes will use CookCLI; see `docs/recipes-research.md`. Pantry tools are on hold while sinback looks into them.
+
+## Working on the app
+
+- It's built with AGS **v3** (Astal, Gnim, GTK4, TypeScript). Much of the AGS code online is v1/v2 and doesn't apply.
+- Run `dev/test` after changing code. Keep pure logic in its own module, apart from I/O and reactive state, so it can be tested.
+- Test calendar changes against sample data (`dev/make-fixture`), not sinback's real calendars.
+- New cards use `app/widget/Framed.tsx`, and need to look right in all three styles: Classic, Gothic and CRT.
+- Retries use exponential backoff with jitter (`app/lib/retry.ts`), never fixed delays.
+- Timers, pomodoros and stopwatches are local app state, never calendar events (see `docs/reminders.md`).
+- Art and visual design need sinback's eye: show them a preview before calling it finished.
+- The GitHub repo is public. Keep credentials, calendar contents and other personal data out of commits and issues.
+- Several agents may share this checkout. Leave changes you didn't make alone, and commit only your own files.
