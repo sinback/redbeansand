@@ -63,6 +63,18 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
 - Arch's `/usr/bin/khal` uses `#!/usr/bin/env python`, which pyenv hijacks. The app runs it
   with `PYENV_VERSION=system`; do the same in your shell.
 
+### Note to self: Google Calendar on Android won't really unfollow
+
+On sinback's Android phone, turning off a calendar's sync toggle in the Google Calendar app
+doesn't actually remove it: its events, especially recurring ones, keep cluttering the view.
+Either it keeps syncing, or the old events never get cleared. The only fix that works is
+removing the calendar from the Google Calendar configuration entirely. The web app doesn't
+have this problem; unticking a calendar there hides it cleanly.
+
+This matters for redbeansand: any calendar we ask sinback to follow (like
+`redbeansand reminders`) is hard to get rid of on the phone later. Prefer hiding things in
+redbeansand's own settings over asking for a Google-side unfollow.
+
 ### Settings
 
 - Stored in `~/.config/redbeansand/settings.json` (override: `RBS_SETTINGS_FILE`), saved on
