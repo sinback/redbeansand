@@ -1,6 +1,5 @@
 import app from "ags/gtk4/app"
 import { Gdk, Gtk } from "ags/gtk4"
-import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
@@ -10,6 +9,7 @@ import { settings } from "../lib/settingsStore"
 import Bean from "./Bean"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 import { createComputed } from "ags"
+import { nowLocal } from "../lib/time"
 import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/sync"
 
 export const HOME_WINDOW = "home"
@@ -33,7 +33,7 @@ const syncButtonClass = createComputed(() => {
  */
 export default function Home() {
   const today = createPoll("", 60_000, () =>
-    GLib.DateTime.new_now_local().format("%A, %B %-d")!,
+    nowLocal().format("%A, %B %-d")!,
   )
 
   return (

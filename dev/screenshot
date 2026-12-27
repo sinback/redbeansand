@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Render the real app to a PNG, without a desktop, Google or your settings:
+#
+#   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings]
+#                          [--time YYYY-MM-DDTHH:MM:SS] [--size WxH]
+#
+# Uses sample events (dev/make-fixture) and a stopped clock, so the same code
+# gives the same picture. Safe to run several at once, and next to the live app.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+. "$ROOT/dev/env.sh"
+
+usage() { sed -n '2,8s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
+out="" theme=gothic settings="" time=2026-03-10T12:47:35 size=1920x1050
+while (($#)); do
+    case "$1" in
+        --theme) theme="${2:?}"; shift ;;
+        --time) time="${2:?}"; shift ;;
+        --size) size="${2:?}"; shift ;;
+        --settings) settings=1 ;;
+        -*) usage ;;
+        *) [[ -z "$out" ]] || usage; out="$1" ;;
+    esac
+    shift
+done
+[[ -n "$out" && "$theme" =~ ^(classic|gothic|crt)$ && "$size" =~ ^[0-9]+x[0-9]+$ ]] || usage
+out="$(realpath -m "$out")"
+
+T="$(mktemp -d)"
+broadway=""
+trap '[[ -z "$broadway" ]] || kill "$broadway" 2>/dev/null || true; rm -rf "$T"' EXIT
+mkdir -p -m 0700 "$T/run" "$T/home/.config/gtk-4.0"
+
+# A clean session: nothing from the caller's desktop, theme or settings.
+unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+    XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" TZ=America/New_York LC_ALL=C.UTF-8
+export RBS_FREEZE_TIME="$time" RBS_SETTINGS_FILE="$T/settings.json"
+export RBS_KHAL_CONFIG="$T/fixture/khal.conf" RBS_CALENDAR_DIR="$T/fixture/cals"
+export GDK_BACKEND=broadway BROADWAY_DISPLAY=:0 GTK_THEME=Default:dark GSK_RENDERER=cairo GSETTINGS_BACKEND=memory
+printf '{"appearance":{"theme":"%s"}}' "$theme" >"$RBS_SETTINGS_FILE"
+cat >"$HOME/.config/gtk-4.0/settings.ini" <<INI
+[Settings]
+gtk-font-name=Adwaita Sans 11
+gtk-icon-theme-name=Adwaita
+gtk-enable-animations=false
+gtk-xft-dpi=98304
+gtk-xft-antialias=1
+gtk-xft-hinting=0
+INI
+
+"$ROOT/dev/make-fixture" "$T/fixture" >/dev/null
+(cd "$ROOT/app" && ags bundle -g 4 ../dev/screenshot.ts "$T/app")
+
+# Unix socket instead of a TCP port, so parallel runs can't clash.
+gtk4-broadwayd --unixsocket "$T/run/http" :0 >"$T/broadway.log" 2>&1 &
+broadway=$!
+for _ in {1..50}; do compgen -G "$T/run/broadway*.socket" >/dev/null && break; sleep 0.1; done
+
+timeout 60 dbus-run-session --config-file "$ROOT/dev/dbus-private.conf" -- \
+    bash "$T/app" "$T/out.png" "$size" "$settings" ||
+    { echo "screenshot failed" >&2; cat "$T/broadway.log" >&2; exit 1; }
+mkdir -p "$(dirname "$out")"
+mv "$T/out.png" "$out"
+echo "wrote $out ($theme, $time, $size)"

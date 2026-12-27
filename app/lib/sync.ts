@@ -1,6 +1,7 @@
 import GLib from "gi://GLib"
 import { createComputed, createState } from "ags"
 import { execAsync } from "ags/process"
+import { unixNow } from "./time"
 import { refresh } from "./calendar"
 import {
   friendlySyncError,
@@ -24,7 +25,7 @@ export const [syncing, setSyncing] = createState(false)
 export const [syncInfo, setSyncInfo] = createState<SyncInfo | null>(null)
 export const [syncError, setSyncError] = createState<string | null>(null)
 /** Ticks every POLL_SECONDS so "N min ago" stays current. */
-const [now, setNow] = createState(Math.floor(Date.now() / 1000))
+const [now, setNow] = createState(unixNow())
 
 export const syncTooltipText = createComputed(() =>
   syncTooltip({ syncing: syncing(), info: syncInfo(), error: syncError() }, now()),
@@ -83,7 +84,7 @@ export async function syncNow() {
 export function startSyncPolling() {
   void refreshSyncInfo()
   GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, POLL_SECONDS, () => {
-    setNow(Math.floor(Date.now() / 1000))
+    setNow(unixNow())
     void refreshSyncInfo()
     return GLib.SOURCE_CONTINUE
   })

@@ -1,5 +1,6 @@
 import GLib from "gi://GLib"
 import { createState } from "ags"
+import { timeFrozen, unixNow } from "./time"
 
 /**
  * Shared wall clock. Ticks every second, but each tick re-reads the real
@@ -11,16 +12,12 @@ import { createState } from "ags"
  * don't re-render every second.
  */
 
-function unixNow() {
-  return Math.floor(GLib.get_real_time() / 1_000_000)
-}
-
 export const [now, setNow] = createState(unixNow())
 export const [nowMinute, setNowMinute] = createState(Math.floor(unixNow() / 60) * 60)
 
 let started = false
 export function startClock() {
-  if (started) return
+  if (started || timeFrozen) return
   started = true
   GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
     const t = unixNow()
