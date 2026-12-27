@@ -1,5 +1,6 @@
 import GLib from "gi://GLib"
 import { execAsync } from "ags/process"
+import { retry } from "./retry"
 
 /**
  * Thin client for `khal list --json`.
@@ -29,7 +30,7 @@ export interface CalEvent {
   days: string[]
 }
 
-const FIELDS = [
+export const FIELDS = [
   "uid",
   "title",
   "calendar",
@@ -111,34 +112,25 @@ function khalArgv(...args: string[]): string[] {
   ]
 }
 
-const LOCK_RETRIES = 3
-const LOCK_RETRY_MS = 2000
-
-function sleep(ms: number) {
-  return new Promise<void>((resolve) =>
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-      resolve()
-      return GLib.SOURCE_REMOVE
-    }),
-  )
+function isLockedError(e: unknown): boolean {
+  return String(e instanceof Error ? e.message : e).includes("database is locked")
 }
 
 /**
- * Run khal, retrying if its SQLite cache is locked by another khal process
- * (e.g. one in a terminal, or one re-indexing after a big sync). khal itself
- * only waits 5 s for the lock.
+ * Run khal, retrying with exponential backoff while its SQLite cache is locked
+ * by another khal process (e.g. one in a terminal, or one re-indexing after a
+ * big sync). khal itself waits 5 s for the lock before failing; the backoff
+ * (250 ms doubling, capped at 8 s, 5 retries) is on top of that.
  */
 async function khal(...args: string[]): Promise<string> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await execAsync(khalArgv(...args))
-    } catch (e) {
-      const locked = String(e instanceof Error ? e.message : e).includes("database is locked")
-      if (!locked || attempt >= LOCK_RETRIES) throw e
-      console.warn(`khal: database locked, retrying (${attempt + 1}/${LOCK_RETRIES})`)
-      await sleep(LOCK_RETRY_MS)
-    }
-  }
+  return retry(() => execAsync(khalArgv(...args)), {
+    retries: 5,
+    baseMs: 250,
+    maxMs: 8000,
+    shouldRetry: isLockedError,
+    onRetry: (_e, attempt, delay) =>
+      console.warn(`khal: database locked, retry ${attempt + 1}/5 in ${delay} ms`),
+  })
 }
 
 /** Names of the calendars khal knows about. */
@@ -148,12 +140,11 @@ export async function listCalendars(): Promise<string[]> {
 }
 
 /**
- * Events overlapping [from, from + days). khal prints one JSON array per day,
- * repeating multi-day events on each day, so results are de-duplicated by
- * (uid, start) and sorted (all-day first, then by start time).
+ * Parse `khal list --json ...` output (one JSON array per day with events).
+ * Multi-day events repeat on each day they touch, so results are de-duplicated
+ * by (uid, start) and sorted: all-day first, then by start time.
  */
-export async function listEvents(from: GLib.DateTime, days: number): Promise<CalEvent[]> {
-  const out = await khal("list", ...FIELDS.flatMap((f) => ["--json", f]), dayKey(from), `${days}d`)
+export function parseKhalOutput(out: string): CalEvent[] {
   const seen = new Map<string, CalEvent>()
 
   for (const line of out.split("\n")) {
@@ -167,5 +158,12 @@ export async function listEvents(from: GLib.DateTime, days: number): Promise<Cal
 
   return [...seen.values()].sort(
     (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.to_unix() - b.start.to_unix(),
+  )
+}
+
+/** Events overlapping [from, from + days). */
+export async function listEvents(from: GLib.DateTime, days: number): Promise<CalEvent[]> {
+  return parseKhalOutput(
+    await khal("list", ...FIELDS.flatMap((f) => ["--json", f]), dayKey(from), `${days}d`),
   )
 }
