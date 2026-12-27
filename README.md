@@ -40,6 +40,7 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
                               app/lib/calendar.ts (state) --> widget/CalendarCard.tsx
 ```
 
+- Setup steps (Google Cloud, KWallet, first sync): [docs/google-calendar-setup.md](docs/google-calendar-setup.md).
 - vdirsyncer is configured in `~/dotfiles/config/.config/vdirsyncer/config`. Sync is one-way for
   now: the Google side is `read_only`. `vdirsyncer.timer` syncs every ~15 min. The OAuth client
   ID and secret live in KWallet (`secret-tool lookup service vdirsyncer key google-client-id`).
