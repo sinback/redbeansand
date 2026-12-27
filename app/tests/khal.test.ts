@@ -2,10 +2,10 @@ import { test, eq, throws, run } from "./harness"
 import { endUnixExclusive, parseKhalOutput } from "../lib/khal"
 import GLib from "gi://GLib"
 
-type Raw = Partial<Record<string, string>>
+type Raw = Partial<Record<string, unknown>>
 
 /** One event as `khal list --json ...` prints it (ISO locale). */
-function raw(fields: Raw): Record<string, string> {
+function raw(fields: Raw): Record<string, unknown> {
   return {
     uid: "uid",
     title: "Event",
@@ -16,8 +16,9 @@ function raw(fields: Raw): Record<string, string> {
     "start-long": "2026-12-26 18:00",
     "end-long": "2026-12-26 19:00",
     "repeat-pattern": "",
+    "alarms-list": [],
     ...fields,
-  } as Record<string, string>
+  }
 }
 
 /** khal prints one JSON array per day that has events. */
@@ -96,6 +97,27 @@ test("endUnixExclusive: all-day ends at the next midnight, timed ends as-is", ()
   eq(endUnixExclusive(allDay), GLib.DateTime.new_local(2026, 12, 27, 0, 0, 0).to_unix())
   const [timed] = parseKhalOutput(output([{ "start-long": "2026-12-26 18:00", "end-long": "2026-12-26 19:30" }]))
   eq(endUnixExclusive(timed), GLib.DateTime.new_local(2026, 12, 26, 19, 30, 0).to_unix())
+})
+
+test("alarms-list is parsed; junk entries and a missing field are tolerated", () => {
+  const [ev] = parseKhalOutput(
+    output([
+      {
+        "alarms-list": [
+          { delta: -600.0, description: "heads up", "delta-formatted": "-10m" },
+          { delta: 0.0, description: "at start", "delta-formatted": "" },
+          { nope: true },
+          "junk",
+        ],
+      },
+    ]),
+  )
+  eq(ev.alarms, [
+    { offset: -600, description: "heads up" },
+    { offset: 0, description: "at start" },
+  ])
+  const [none] = parseKhalOutput(output([{ "alarms-list": undefined }]))
+  eq(none.alarms, [])
 })
 
 await run()

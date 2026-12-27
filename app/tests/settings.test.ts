@@ -7,6 +7,7 @@ import {
   parseSettings,
   serializeSettings,
   withCalendarHidden,
+  withNotifyAllCalendars,
 } from "../lib/settings"
 
 test("missing or empty file gives defaults without a warning", () => {
@@ -48,8 +49,30 @@ test("hidden that isn't an array gives defaults with a warning", () => {
   ok(r.warning)
 })
 
+test("a bad value in one section doesn't reset the others", () => {
+  const r = parseSettings('{"calendar": {"hidden": "Work"}, "notifications": {"allCalendars": true}}')
+  eq(r.settings.calendar.hidden, [])
+  eq(r.settings.notifications.allCalendars, true)
+  ok(r.warning)
+})
+
+test("notifications.allCalendars: parsed, defaulted, and validated", () => {
+  eq(parseSettings('{"notifications": {"allCalendars": true}}').settings.notifications.allCalendars, true)
+  eq(parseSettings('{"calendar": {"hidden": []}}').settings.notifications.allCalendars, false)
+  const r = parseSettings('{"notifications": {"allCalendars": "yes"}}')
+  eq(r.settings.notifications.allCalendars, false)
+  ok(r.warning?.includes("allCalendars"))
+})
+
+test("withNotifyAllCalendars toggles and returns the same object when unchanged", () => {
+  const on = withNotifyAllCalendars(DEFAULT_SETTINGS, true)
+  eq(on.notifications.allCalendars, true)
+  ok(withNotifyAllCalendars(on, true) === on)
+  eq(DEFAULT_SETTINGS.notifications.allCalendars, false)
+})
+
 test("serialize/parse round-trips", () => {
-  const s = { calendar: { hidden: ["Birthdays", "Holidays in United States"] } }
+  const s = { calendar: { hidden: ["Birthdays", "Holidays in United States"] }, notifications: { allCalendars: true } }
   eq(parseSettings(serializeSettings(s)), { settings: s })
 })
 

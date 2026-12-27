@@ -4,7 +4,9 @@
 
 Things an agent can do without sinback at the keyboard are marked *(solo)*.
 
-1. **Desktop notifications engine** *(solo)*. Fire notifications for VALARMs in khal data
+1. ~~**Desktop notifications engine**~~ *(done Dec 27; see README "Notifications". Possible follow-ups:
+   notification actions such as "open redbeansand" or "snooze", and absolute-time
+   VALARM triggers, which khal doesn't report)*. Fire notifications for VALARMs in khal data
    (redbeansand reminders first, then optionally every calendar). Schedule against wall-clock
    time, re-check on resume from suspend (logind `PrepareForSleep(false)`), and mark
    reminders that fired late as "missed". Send through the notification daemon (dunst today)

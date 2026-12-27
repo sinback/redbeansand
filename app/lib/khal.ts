@@ -28,6 +28,14 @@ export interface CalEvent {
   end: GLib.DateTime
   /** Day keys ("YYYY-MM-DD") this event touches. */
   days: string[]
+  /** VALARMs relative to the start (khal only supports start-relative triggers). */
+  alarms: Alarm[]
+}
+
+export interface Alarm {
+  /** Seconds relative to the event start; negative = before (e.g. -600 = 10 min before). */
+  offset: number
+  description: string
 }
 
 export const FIELDS = [
@@ -40,9 +48,21 @@ export const FIELDS = [
   "start-long",
   "end-long",
   "repeat-pattern",
+  "alarms-list",
 ] as const
 
-type RawEvent = Record<(typeof FIELDS)[number], string>
+type RawEvent = Record<Exclude<(typeof FIELDS)[number], "alarms-list">, string> & {
+  "alarms-list"?: unknown
+}
+
+function parseAlarms(raw: unknown): Alarm[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((a) =>
+    a && typeof a === "object" && typeof a.delta === "number"
+      ? [{ offset: a.delta, description: typeof a.description === "string" ? a.description : "" }]
+      : [],
+  )
+}
 
 /** For testing against a fixture: RBS_KHAL_CONFIG=/path/to/khal.conf */
 const KHAL_CONFIG = GLib.getenv("RBS_KHAL_CONFIG")
@@ -110,6 +130,7 @@ function toEvent(raw: RawEvent): CalEvent {
     start,
     end,
     days: coveredDays(start, end, allDay),
+    alarms: parseAlarms(raw["alarms-list"]),
   }
 }
 

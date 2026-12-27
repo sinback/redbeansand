@@ -81,10 +81,25 @@ This matters for redbeansand: any calendar we ask sinback to follow (like
 `redbeansand reminders`) is hard to get rid of on the phone later. Prefer hiding things in
 redbeansand's own settings over asking for a Google-side unfollow.
 
+### Notifications
+
+- `app/lib/notifier.ts` sends desktop notifications (via `notify-send`, so dunst) for VALARMs
+  in khal data: always for the `redbeansand reminders` / `redbeansand (local)` calendars, and
+  for every visible calendar if "Desktop notifications for all visible calendars" is on in
+  settings (off by default; the phone already notifies for Google's).
+- Scheduling is wall-clock based (`app/lib/alarms.ts`, unit-tested): each 1 s tick fires
+  alarms whose trigger fell since the last tick. After a suspend, alarms that came due fire on
+  wake, marked "missed" if more than 2 min late; ones more than 6 h late are folded into one
+  "N reminders missed while away" summary. Alarms that came due while the app wasn't running
+  don't fire on startup.
+- Covers events from yesterday to a week ahead (the `upcoming` range in `lib/calendar.ts`).
+  khal only reports start-relative triggers.
+
 ### Settings
 
 - Stored in `~/.config/redbeansand/settings.json` (override: `RBS_SETTINGS_FILE`), saved on
   every change. A missing or broken file falls back to defaults with a warning in the log.
+- `notifications.allCalendars` (default false): see Notifications above.
 - `calendar.hidden` lists khal calendar names hidden from the card. They keep syncing. If a
   hidden calendar is renamed or removed, it's listed as "(not found)" so it can be un-hidden.
 - The settings "dialog" is an overlay inside the home window, not a separate window, so Hyprland

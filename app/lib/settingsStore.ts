@@ -1,6 +1,6 @@
 import GLib from "gi://GLib"
 import { createState } from "ags"
-import { parseSettings, serializeSettings, withCalendarHidden, type Settings } from "./settings"
+import { parseSettings, serializeSettings, withCalendarHidden, withNotifyAllCalendars, type Settings } from "./settings"
 
 /**
  * Live settings: loaded once at startup from
@@ -41,6 +41,14 @@ export const [settings, setSettingsState] = createState<Settings>(load())
 export function setCalendarHidden(name: string, hidden: boolean) {
   const current = settings.peek()
   const next = withCalendarHidden(current, name, hidden)
+  if (next === current) return
+  setSettingsState(next)
+  save(next)
+}
+
+export function setNotifyAllCalendars(allCalendars: boolean) {
+  const current = settings.peek()
+  const next = withNotifyAllCalendars(current, allCalendars)
   if (next === current) return
   setSettingsState(next)
   save(next)

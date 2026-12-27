@@ -10,9 +10,19 @@ export interface Settings {
     /** khal calendar names (displaynames) hidden from the widget. Still synced. */
     hidden: string[]
   }
+  notifications: {
+    /**
+     * Desktop notifications for VALARMs in every visible calendar, not just
+     * redbeansand's own. Off by default: the phone already notifies for Google's.
+     */
+    allCalendars: boolean
+  }
 }
 
-export const DEFAULT_SETTINGS: Settings = { calendar: { hidden: [] } }
+export const DEFAULT_SETTINGS: Settings = {
+  calendar: { hidden: [] },
+  notifications: { allCalendars: false },
+}
 
 export interface ParseResult {
   settings: Settings
@@ -42,16 +52,27 @@ export function parseSettings(text: string | null): ParseResult {
     return { settings: DEFAULT_SETTINGS, warning: "settings file is not a JSON object" }
   }
 
+  const warnings: string[] = []
+
   const calendar = isObject(raw.calendar) ? raw.calendar : {}
   const hiddenRaw = calendar.hidden ?? []
+  let hidden: string[] = DEFAULT_SETTINGS.calendar.hidden
   if (!Array.isArray(hiddenRaw)) {
-    return { settings: DEFAULT_SETTINGS, warning: "calendar.hidden is not an array" }
+    warnings.push("calendar.hidden is not an array")
+  } else {
+    hidden = normalizeNames(hiddenRaw.filter((n): n is string => typeof n === "string"))
+    if (hidden.length !== hiddenRaw.length) warnings.push("ignored non-string or duplicate calendar.hidden entries")
   }
-  const hidden = normalizeNames(hiddenRaw.filter((n): n is string => typeof n === "string"))
-  const warning =
-    hidden.length !== hiddenRaw.length ? "ignored non-string or duplicate calendar.hidden entries" : undefined
 
-  return { settings: { calendar: { hidden } }, warning }
+  const notifications = isObject(raw.notifications) ? raw.notifications : {}
+  let allCalendars = DEFAULT_SETTINGS.notifications.allCalendars
+  if (typeof notifications.allCalendars === "boolean") allCalendars = notifications.allCalendars
+  else if (notifications.allCalendars !== undefined) warnings.push("notifications.allCalendars is not a boolean")
+
+  return {
+    settings: { calendar: { hidden }, notifications: { allCalendars } },
+    warning: warnings.length ? warnings.join("; ") : undefined,
+  }
 }
 
 export function serializeSettings(settings: Settings): string {
@@ -73,6 +94,12 @@ export function withCalendarHidden(settings: Settings, name: string, hidden: boo
     ? [...settings.calendar.hidden, name]
     : settings.calendar.hidden.filter((n) => n !== name)
   return { ...settings, calendar: { ...settings.calendar, hidden: normalizeNames(next) } }
+}
+
+/** Same object back when unchanged (see withCalendarHidden). */
+export function withNotifyAllCalendars(settings: Settings, allCalendars: boolean): Settings {
+  if (settings.notifications.allCalendars === allCalendars) return settings
+  return { ...settings, notifications: { ...settings.notifications, allCalendars } }
 }
 
 /** Drop items belonging to hidden calendars. */

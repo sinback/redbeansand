@@ -4,7 +4,7 @@ import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For, onCleanup } from "ags"
 import { calendars, calendarColors, reloadCalendars } from "../lib/calendar"
 import { calendarRowKey, calendarRows, type CalendarRow } from "../lib/settings"
-import { settings, setCalendarHidden, SETTINGS_FILE } from "../lib/settingsStore"
+import { settings, setCalendarHidden, setNotifyAllCalendars, SETTINGS_FILE } from "../lib/settingsStore"
 
 /**
  * In-window settings "dialog": a card overlaid on the home window (plus a
@@ -100,7 +100,7 @@ export default function SettingsPanel() {
         class="calendar-list"
         hscrollbarPolicy={Gtk.PolicyType.NEVER}
         propagateNaturalHeight
-        maxContentHeight={420}
+        maxContentHeight={360}
       >
         <box orientation={Gtk.Orientation.VERTICAL}>
           <For each={rows} id={calendarRowKey}>
@@ -108,6 +108,30 @@ export default function SettingsPanel() {
           </For>
         </box>
       </Gtk.ScrolledWindow>
+
+      <label class="section" label="Notifications" xalign={0} />
+      <box class="calendar-row" spacing={10}>
+        <label
+          class="name"
+          label="Desktop notifications for all visible calendars"
+          xalign={0}
+          hexpand
+          wrap
+          maxWidthChars={34}
+        />
+        <Gtk.Switch
+          valign={Gtk.Align.CENTER}
+          active={settings.as((s) => s.notifications.allCalendars)}
+          onNotifyActive={(self) => setNotifyAllCalendars(self.active)}
+        />
+      </box>
+      <label
+        class="hint"
+        label="redbeansand's own reminders always notify. Off means other calendars' reminders only reach your phone."
+        wrap
+        maxWidthChars={44}
+        xalign={0}
+      />
 
       <box class="footer">
         <label class="hint path" label={`Saved to ${shownPath}`} hexpand xalign={0} />

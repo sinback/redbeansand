@@ -5,6 +5,7 @@ import { refresh, startWatching } from "./lib/calendar"
 import { closeSettings, openSettings } from "./widget/SettingsPanel"
 import { startSyncPolling, syncNow } from "./lib/sync"
 import { startClock } from "./lib/clock"
+import { startNotifier } from "./lib/notifier"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -14,6 +15,7 @@ app.start({
     startClock()
     startWatching()
     startSyncPolling()
+    startNotifier()
     Home()
   },
   // `ags request -i redbeansand <cmd>` lands here (used by bin/redbeansand).

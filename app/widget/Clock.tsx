@@ -68,7 +68,7 @@ export default function Clock() {
       </box>
       <label
         class="up-next-none"
-        label="Nothing timed in the next two days."
+        label="Nothing timed in the next week."
         visible={next.as((n) => n === null)}
         xalign={0}
       />

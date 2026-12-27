@@ -34,14 +34,16 @@ export const visibleEvents = createComputed(() =>
 )
 
 /**
- * Events from today through UPCOMING_DAYS ahead, independent of the month
- * being viewed. Feeds "Up next" on the clock.
+ * Events from yesterday through a week ahead, independent of the month being
+ * viewed. Feeds "Up next" on the clock and desktop notifications (yesterday
+ * so alarms that came due around midnight while asleep are still known).
  */
 export const [upcoming, setUpcoming] = createState<CalEvent[]>([])
 export const visibleUpcoming = createComputed(() =>
   filterHidden(upcoming(), settings().calendar.hidden),
 )
-const UPCOMING_DAYS = 2
+const UPCOMING_BACK_DAYS = 1
+const UPCOMING_DAYS = 7
 
 /** Calendar names from `khal printcalendars`, refreshed by reloadCalendars(). */
 export const [calendars, setCalendars] = createState<string[]>([])
@@ -118,12 +120,13 @@ async function fetchViewed() {
     // Reuse the month's events for "upcoming" when they cover it (the usual
     // case: viewing the current month); otherwise one small extra khal call.
     const today = startOfDay(GLib.DateTime.new_now_local())
+    const upFrom = today.add_days(-UPCOMING_BACK_DAYS)!
+    const upTo = today.add_days(UPCOMING_DAYS)!
     const covered =
-      today.to_unix() >= from.to_unix() &&
-      today.add_days(UPCOMING_DAYS)!.to_unix() <= from.add_days(days)!.to_unix()
+      upFrom.to_unix() >= from.to_unix() && upTo.to_unix() < from.add_days(days)!.to_unix()
     const soon = covered
-      ? evs.filter((e) => e.days.some((d) => d >= dayKey(today) && d <= dayKey(today.add_days(UPCOMING_DAYS)!)))
-      : await listEvents(today, UPCOMING_DAYS + 1)
+      ? evs.filter((e) => e.days.some((d) => d >= dayKey(upFrom) && d <= dayKey(upTo)))
+      : await listEvents(upFrom, UPCOMING_BACK_DAYS + UPCOMING_DAYS + 1)
     // An empty result is ambiguous; only then pay for a second khal call.
     const none = evs.length === 0 && (await listCalendars()).length === 0
     rememberColors(evs)
