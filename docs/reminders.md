@@ -1,6 +1,7 @@
 # Reminders design
 
-Status: storage and sync proven with a hello-world (Dec 26 2026). No reminder UI or
+Status: storage and sync proven with a hello-world (Dec 26 2026): create, edit (✓ prefix),
+VALARM survival and delete all work. No reminder UI or
 notifications in the app yet.
 
 ## Requirements (from sinback)
@@ -56,7 +57,15 @@ notifications in the app yet.
 
 - [ ] Phone notification confirmed? (Is Google's notification enough, or do we still need
       our own on desktop? We need our own on desktop regardless.)
-- [ ] Deletion path: delete local `.ics`, then sync, then gone from Google. Not tested yet.
+- [x] Deletion path (tested): delete the local `.ics`, then sync, and it's gone from Google.
+      **Caveat:** deleting the *last* reminder empties the local collection, and vdirsyncer
+      refuses ("Storage ... was completely emptied") as protection against a wiped
+      folder. Until resolved, every timer sync fails on this pair. When redbeansand itself
+      deletes the final reminder, it should run
+      `vdirsyncer sync --force-delete redbeansand_reminders/reminders`, and only then, never
+      as a generic retry (a really wiped local folder would then wipe Google too). Simpler
+      alternative: keep a permanent hidden placeholder event so the collection is never
+      empty.
 - [ ] Edits from the phone, and conflict behavior when both sides edit inside a sync window.
 - [ ] **Desktop notifications:** schedule from khal data (events in the redbeansand
       calendars with VALARMs, and maybe any calendar's VALARMs) against **wall-clock** time.
