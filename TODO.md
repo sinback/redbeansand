@@ -11,6 +11,37 @@
 - [ ] **Publish the Google OAuth app to "In production"** so refresh tokens stop expiring
   every 7 days. Google requires an app name, support email, homepage URL and privacy policy
   URL (Branding page). Until then, re-run `vdirsyncer discover` weekly.
+- [ ] **Sync speed: we sync full history because of an upstream vdirsyncer/Google bug.**
+  - *The bug:* with any `start_date`/`end_date`/`item_types`, vdirsyncer lists items through
+    a CalDAV `calendar-query` REPORT. Google's answer includes hrefs for split recurring
+    series (`<uid>_R20240121T210000@google.com.ics`, created by "this and following events"
+    edits) that it then 404s on in the multiget. `DAVStorage.get_multi()` raises
+    `NotFoundError` for any missing href, which aborts the whole calendar.
+  - *Our workaround* (dotfiles `vdirsyncer/config`): no filters, so vdirsyncer uses a
+    PROPFIND listing, which doesn't include the bad hrefs. Cost: ~8k events / ~33 MB, and
+    every sync re-lists all of them (~13 s with no changes for the primary calendar alone,
+    measured Dec 2026). The other workaround, deleting the long-running split series in
+    Google, isn't one we want.
+  - *Upstream:*
+    - Issue [#1007](https://github.com/pimutils/vdirsyncer/issues/1007), "404s when trying to
+      sync from google cal with start_date and end_date" (open since 2022). This is exactly
+      our symptom. Its comments drift to a separate Fastmail UID-encoding bug, fixed in 0.19;
+      we still hit the Google case on 0.21.
+    - Related reports: [#1156](https://github.com/pimutils/vdirsyncer/issues/1156),
+      [#1208](https://github.com/pimutils/vdirsyncer/issues/1208),
+      [#1095](https://github.com/pimutils/vdirsyncer/issues/1095),
+      [#1151](https://github.com/pimutils/vdirsyncer/issues/1151).
+    - PR [#1211](https://github.com/pimutils/vdirsyncer/pull/1211), "Handle missing hrefs in
+      DAV multiget" (open, Mar 2026, includes tests): warn and skip missing hrefs in batch
+      multigets, still raise for single-item gets.
+    - PR [#1203](https://github.com/pimutils/vdirsyncer/pull/1203), "fix hard stop when facing
+      404 resources on the server" (open, Nov 2025): same idea, simpler.
+  - *Ways forward:* (1) if #1211/#1203 merge, or we carry one as a local patch, put
+    `start_date`/`end_date` back so the listing shrinks to the window. (2) Bigger win: vdirsyncer
+    has **no WebDAV sync-collection / sync-token (RFC 6578) support**, so every sync lists
+    every item's etag even when nothing changed. Adding it would make no-change syncs nearly
+    free, and could be an upstream contribution. Check first that Google's CalDAV supports
+    sync-collection.
 - [ ] Make sync failures visible (e.g. an expired token): an `OnFailure=` unit for
   `vdirsyncer.service` that sends a notification, and/or a status line on the calendar card.
 - [ ] Two-way sync / creating events from redbeansand (flip vdirsyncer's `read_only`, decide on
