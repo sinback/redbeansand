@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Install what dev/test and dev/screenshot need on a fresh Ubuntu machine
+# (Claude cloud session, GitHub Actions). See docs/cloud-agents.md.
+#
+# Does nothing if this version is already installed. Installs to /nix and
+# /opt/redbeansand; dev/env.sh puts the tools on PATH. Not needed on
+# sinback's computer, where Arch packages provide all of this.
+#
+# Cloud sessions can only reach allowlisted hosts and can't download archives of
+# other people's GitHub repos, so this uses nixos.org, raw.githubusercontent.com,
+# registry.npmjs.org and proxy.golang.org only. Every download is pinned.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/cloud"
+PREFIX=/opt/redbeansand
+
+NIX_VERSION=2.36.1
+NIX_SHA256=f2e2db957cdd61d1553e1080e984044413cf46c714ce06ba2e2cc9b84297e678
+NIXPKGS_URL=https://releases.nixos.org/nixos/26.11/nixos-26.11.3765.6aa7b2cef3e5/nixexprs.tar.xz
+NIXPKGS_SHA256=966c0562c134c4fc6748bb3ecd6e79985d234d2383875637d875d1db97ebc99e
+GNIM_URL=https://registry.npmjs.org/gnim/-/gnim-1.9.1.tgz
+GNIM_SHA512=5adb64cf3660d7baab24a1a4f3b1e5135cc7294758a22992aa39ac50bb780ba0cdab725f6123e160d8f052304c1c5a7364c6f25151e0a534d6e8821e8667bdb5
+
+[[ "$(uname -m)" == x86_64 ]] || { echo "cloud-setup: only x86_64 is supported" >&2; exit 1; }
+
+stamp="$(cat "${BASH_SOURCE[0]}" "$HERE"/* | sha256sum | cut -d' ' -f1)"
+if [[ -f "$PREFIX/env.sh" && "$(cat "$PREFIX/stamp" 2>/dev/null)" == "$stamp" ]]; then
+    echo "cloud-setup: already installed"
+    exit 0
+fi
+
+say() { echo "cloud-setup: [${SECONDS}s] $*"; }
+root() { if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi; }
+fetch() { curl -fsSL --retry 5 --retry-connrefused "$@"; }
+
+missing=()
+for c in curl xz; do command -v "$c" >/dev/null || missing+=("${c/#xz/xz-utils}"); done
+if ((${#missing[@]})); then
+    root apt-get update -qq
+    root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+        ca-certificates "${missing[@]}" >/dev/null
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+root mkdir -p -m 0755 /nix "$PREFIX"
+root chown "$(id -u)" /nix "$PREFIX"
+src="$PREFIX/src"
+rm -rf "$src"
+mkdir -p "$src/raw" "$src/nixpkgs"
+
+# --- Downloads, side by side ---
+
+get_nix() {
+    fetch "https://releases.nixos.org/nix/nix-$NIX_VERSION/nix-$NIX_VERSION-x86_64-linux.tar.xz" -o "$work/nix.tar.xz"
+    echo "$NIX_SHA256  $work/nix.tar.xz" | sha256sum -c --quiet
+    tar -xJf "$work/nix.tar.xz" -C "$work"
+}
+get_nixpkgs() {
+    fetch "$NIXPKGS_URL" -o "$work/nixpkgs.tar.xz"
+    echo "$NIXPKGS_SHA256  $work/nixpkgs.tar.xz" | sha256sum -c --quiet
+    tar -xJf "$work/nixpkgs.tar.xz" -C "$src/nixpkgs" --strip-components=1
+}
+get_sources() {
+    # sources.sha256 is both the file list and the checksums.
+    sed -E 's#^[0-9a-f]+ +(.*)#url="https://raw.githubusercontent.com/\1"\noutput="\1"#' "$HERE/sources.sha256" \
+        >"$work/sources.curl"
+    cd "$src/raw"
+    fetch -Z --create-dirs -K "$work/sources.curl"
+    sha256sum -c --quiet "$HERE/sources.sha256"
+    mv Aylur/ags/* "$src/ags"
+    mv Aylur/astal/* "$src/astal"
+}
+get_gnim() {
+    fetch "$GNIM_URL" -o "$work/gnim.tgz"
+    echo "$GNIM_SHA512  $work/gnim.tgz" | sha512sum -c --quiet
+    tar -xzf "$work/gnim.tgz" -C "$work"
+}
+
+say "downloading"
+pids=()
+for job in get_nix get_nixpkgs get_sources get_gnim; do
+    (set -e; "$job") & pids+=($!)
+done
+for pid in "${pids[@]}"; do wait "$pid" || { echo "cloud-setup: a download failed" >&2; exit 1; }; done
+mv "$work/package" "$src/ags/gnim"
+
+# --- Nix, without a daemon or build users ---
+
+export NIX_SSL_CERT_FILE="${NIX_SSL_CERT_FILE:-${SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}}"
+export NIX_CONFIG="build-users-group =
+sandbox = false
+max-jobs = auto
+http-connections = 64
+max-substitution-jobs = 32"
+nix_bin="$HOME/.nix-profile/bin"
+if [[ ! -x "$nix_bin/nix" ]]; then
+    say "installing Nix"
+    USER="${USER:-$(id -un)}" "$work/nix-$NIX_VERSION-x86_64-linux/install" \
+        --no-daemon --no-channel-add --no-modify-profile >"$work/nix.log" 2>&1 ||
+        { cat "$work/nix.log" >&2; exit 1; }
+fi
+export PATH="$nix_bin:$PATH"
+
+# --- Build ---
+
+say "fetching Go modules"
+go="$(nix-build "$src/nixpkgs" -A go --no-out-link 2>"$work/go.log")" || { cat "$work/go.log" >&2; exit 1; }
+(cd "$src/ags/cli" && GOTOOLCHAIN=local GOFLAGS=-modcacherw GOMODCACHE="$work/gomod" GOCACHE="$work/gocache" \
+    "$go/bin/go" mod vendor 2>"$work/vendor.log") || { cat "$work/vendor.log" >&2; exit 1; }
+
+say "installing packages; building Astal and AGS"
+nix-build "$HERE/toolchain.nix" --arg nixpkgs "$src/nixpkgs" --arg sources "$src" \
+    --out-link "$PREFIX/toolchain" >"$work/build.log" 2>&1 || { tail -60 "$work/build.log" >&2; exit 1; }
+ln -sfn toolchain/env.sh "$PREFIX/env.sh"
+
+# shellcheck source=/dev/null
+(. "$PREFIX/env.sh" && ags --version && gjs --version && khal --version)
+rm -rf "$src"
+echo "$stamp" >"$PREFIX/stamp"
+say "done"
