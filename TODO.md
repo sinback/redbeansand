@@ -4,10 +4,13 @@
 
 - [ ] **Google Reminders need a separate API.** Google Calendar "Reminders" moved to Google
   Tasks (2023), and CalDAV doesn't carry them; Google also rejects VTODO over CalDAV, so
-  vdirsyncer can't sync them. Options to look at: the Google Tasks REST API (same OAuth
-  project, add the Tasks API and the `tasks` scope), or a CLI/sync tool that speaks it. The
-  alarms attached to events (VALARM) are a separate thing and should come through CalDAV
-  already.
+  vdirsyncer can't sync them. Plan: the Google Tasks REST API, with the same Cloud project and
+  Desktop OAuth client, plus the "Google Tasks API" enabled and the
+  `https://www.googleapis.com/auth/tasks` scope. It needs its own token, because vdirsyncer's
+  is calendar-only, and Testing mode's 7-day expiry applies to it too. **Caveat:** the Tasks
+  API only stores due *dates*. "The time portion of the timestamp is discarded", so a
+  reminder set for 3 pm in Calendar comes back as just a date. The alarms attached to
+  events (VALARM) are a separate thing and already come through CalDAV.
 - [ ] **Publish the Google OAuth app to "In production"** so refresh tokens stop expiring
   every 7 days. Google requires an app name, support email, homepage URL and privacy policy
   URL (Branding page). Until then, re-run `vdirsyncer discover` weekly.
