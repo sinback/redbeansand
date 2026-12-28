@@ -7,7 +7,8 @@ The long-term trajectory of this project is to develop a gamified productivity a
 ## Where to look
 
 - `README.md`: how the app works today: layout, data flow, settings, development. Update it when you change any of that.
-- `TODO.md`: what's next. Items marked *(solo)* can be done without sinback at the keyboard. sinback edits this file too, so keep their changes.
+- GitHub Issues: work that's ready to build.
+- `TODO.md`: ideas still being designed; discuss them with sinback before building. sinback edits this file too, so keep their changes.
 - `docs/`: designs, setup steps and research; `docs/handoff/` has briefs for other agents.
 - `~/dotfiles` (Stow-managed, only on sinback's computer): their Hyprland, waybar, khal and vdirsyncer config. `docs/examples/` has safe versions of the last two.
 

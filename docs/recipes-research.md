@@ -136,7 +136,7 @@ My pick to try next would be Grocy, and only once pantry tracking matters.
    low-energy cards.
 2. Add `app/lib/cook.ts`, modeled on `app/lib/khal.ts`: run `cook recipe -f json`, parse, unit-test.
 3. Build the recipe card, with each Cooklang timer as a button that starts a redbeansand timer
-   (depends on the timer work in `TODO.md`). Cooklang has no priority field, so noisy vs quiet
+   (depends on the timer work in [issue #5](https://github.com/sinback/redbeansand/issues/5)). Cooklang has no priority field, so noisy vs quiet
    needs our own convention, such as recipe metadata keyed by timer name.
 4. Build the converter from the USDA table above.
 5. Interleaving last. It needs data Cooklang doesn't hold: which steps are hands-on, and what
