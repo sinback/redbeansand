@@ -57,13 +57,6 @@ Things an agent can do without sinback at the keyboard are marked *(solo)*.
 
 
 ## Chrome/Appearance
-- [ ] Draft different visual representations for clock/timer/stopwatch widgets. Design ideas:
-  - more Casio/digital-watch appearance
-  - CRT-style
-  - gothic arabic numeral script
-  - analog clock
-  - *(Dec 27: Gothic and CRT are selectable styles in settings; Casio dropped; a more minimal
-    analog set aside)*
 - [ ] Improve appearance of dunst notifications, or consider our own notification implementation
   (some ricers do this with AGS)
 - [ ] Investigate popular transparency handling in AGS these days. Hyprland blur, GTK theming,
