@@ -4,6 +4,7 @@ import { createComputed, createState, For, onCleanup } from "ags"
 import { visibleEvents as events, error, loaded, noCalendars, eventsOn, setViewedMonth } from "../lib/calendar"
 import { dayKey, endUnixExclusive, startOfDay, startUnix, type CalEvent } from "../lib/khal"
 import { nowMinute } from "../lib/clock"
+import { nowLocal } from "../lib/time"
 import { eventTiming } from "../lib/relative"
 
 const AGENDA_DAYS = 7
@@ -23,7 +24,7 @@ function buildAgenda(all: CalEvent[], from: GLib.DateTime): AgendaDay[] {
 }
 
 function dayHeading(day: GLib.DateTime): string {
-  const now = GLib.DateTime.new_now_local()
+  const now = nowLocal()
   if (dayKey(day) === dayKey(now)) return "Today"
   if (dayKey(day) === dayKey(now.add_days(1)!)) return "Tomorrow"
   return day.format("%A, %B %-d")!
@@ -76,7 +77,7 @@ function EventRow({ ev, day }: { ev: CalEvent; day: GLib.DateTime }) {
 }
 
 export default function CalendarCard() {
-  const [selected, setSelected] = createState(GLib.DateTime.new_now_local())
+  const [selected, setSelected] = createState(nowLocal())
   const agenda = createComputed(() => buildAgenda(events(), selected()))
   const empty = createComputed(
     () => loaded() && !error() && !noCalendars() && agenda().length === 0,
@@ -106,6 +107,7 @@ export default function CalendarCard() {
   }
 
   function setup(cal: Gtk.Calendar) {
+    cal.set_date(nowLocal()) // else it asks the system clock itself
     for (const sig of ["day-selected", "notify::month", "notify::year"] as const) {
       cal.connect(sig, () => sync(cal))
     }

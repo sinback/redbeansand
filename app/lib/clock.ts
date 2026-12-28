@@ -1,5 +1,6 @@
 import GLib from "gi://GLib"
 import { createState } from "ags"
+import { unixNow } from "./time"
 
 /**
  * Shared wall clock. Ticks every second, but each tick re-reads the real
@@ -10,10 +11,6 @@ import { createState } from "ags"
  * `nowMinute` only changes when the minute does, so labels like "in 25 min"
  * don't re-render every second.
  */
-
-function unixNow() {
-  return Math.floor(GLib.get_real_time() / 1_000_000)
-}
 
 export const [now, setNow] = createState(unixNow())
 export const [nowMinute, setNowMinute] = createState(Math.floor(unixNow() / 60) * 60)

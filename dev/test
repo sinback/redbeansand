@@ -2,27 +2,43 @@
 # Run the app's unit tests: dev/test [name-filter]
 #
 # Each app/tests/*.test.ts is bundled with `ags bundle` and run under gjs, so
-# tests get real GLib/GObject. Exits non-zero if any test file fails.
+# tests get real GLib/GObject. Files run in parallel; output stays in order.
+# Exits non-zero if any test file fails.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+. "$ROOT/dev/env.sh"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 
+run_one() {
+    local t=$1 dir=$2
+    ags bundle -g 4 "$t" "$dir/test" || return 1
+    # Isolate tests from the user's real settings and khal config. Bundles
+    # unpack into XDG_RUNTIME_DIR under names that can clash, so each gets its own.
+    env -u RBS_FREEZE_TIME XDG_RUNTIME_DIR="$dir" \
+        RBS_SETTINGS_FILE="$dir/settings.json" RBS_KHAL_CONFIG="$dir/no-khal.conf" \
+        bash "$dir/test"
+}
+
 filter="${1:-}"
 status=0
+names=() pids=()
 cd "$ROOT/app"
 for t in tests/*.test.ts; do
     [[ -n "$filter" && "$t" != *"$filter"* ]] && continue
     name="$(basename "$t" .test.ts)"
-    echo "== $name"
-    if ! ags bundle -g 4 "$t" "$OUT/$name" >"$OUT/$name.log" 2>&1; then
-        cat "$OUT/$name.log"
-        status=1
-        continue
-    fi
-    # Isolate tests from the user's real settings and khal config.
-    RBS_SETTINGS_FILE="$OUT/settings.json" RBS_KHAL_CONFIG="$OUT/no-khal.conf" \
-        bash "$OUT/$name" || status=1
+    mkdir -m 0700 "$OUT/$name"
+    run_one "$t" "$OUT/$name" >"$OUT/$name.log" 2>&1 &
+    names+=("$name") pids+=($!)
+done
+if ((${#names[@]} == 0)); then
+    echo "no tests match '$filter'" >&2
+    exit 1
+fi
+for i in "${!names[@]}"; do
+    wait "${pids[$i]}" || status=1
+    echo "== ${names[$i]}"
+    cat "$OUT/${names[$i]}.log"
 done
 exit $status

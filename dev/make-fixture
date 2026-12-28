@@ -16,8 +16,10 @@ mkdir -p "$F/cals/personal" "$F/cals/work" "$F/data"
 printf '#c0392b' >"$F/cals/personal/color"; printf 'Personal' >"$F/cals/personal/displayname"
 printf '#e3a33a' >"$F/cals/work/color";     printf 'Work'     >"$F/cals/work/displayname"
 
-TZ_NAME="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
-d() { date -d "$1" +%Y%m%d; }
+TZ_NAME="${TZ:-$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)}"
+# Dates count from RBS_FREEZE_TIME's day if it's set, else from today.
+BASE="${RBS_FREEZE_TIME:-$(date +%Y-%m-%d)}"
+d() { date -d "${BASE%%T*} $1" +%Y%m%d; }
 
 # event CALENDAR UID SUMMARY DTSTART DTEND [EXTRA-LINE...]
 event() {

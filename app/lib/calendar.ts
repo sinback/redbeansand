@@ -1,6 +1,7 @@
 import GLib from "gi://GLib"
 import Gio from "gi://Gio"
 import { createComputed, createState } from "ags"
+import { nowLocal } from "./time"
 import { dayKey, listCalendars, listEvents, startOfDay, type CalEvent } from "./khal"
 import { filterHidden } from "./settings"
 import { settings } from "./settingsStore"
@@ -119,7 +120,7 @@ async function fetchViewed() {
     const evs = await listEvents(from, days)
     // Reuse the month's events for "upcoming" when they cover it (the usual
     // case: viewing the current month); otherwise one small extra khal call.
-    const today = startOfDay(GLib.DateTime.new_now_local())
+    const today = startOfDay(nowLocal())
     const upFrom = today.add_days(-UPCOMING_BACK_DAYS)!
     const upTo = today.add_days(UPCOMING_DAYS)!
     const covered =

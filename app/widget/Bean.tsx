@@ -26,6 +26,7 @@ function frameAt(elapsedMs: number): number {
 }
 
 function animate(pic: Gtk.Picture) {
+  if (!pic.get_settings().gtkEnableAnimations) return // hold frame 0
   let start = -1
   let shown = -1
   pic.add_tick_callback((_widget, clock) => {

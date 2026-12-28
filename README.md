@@ -37,6 +37,9 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
 | `dev/make-fixture` | Builds a throwaway khal setup with sample events, for testing without Google. |
 | `dev/test` | Test runner: bundles each test with `ags bundle` and runs it under gjs. |
+| `dev/screenshot` | Renders the real app to a PNG with sample events and a stopped clock; no desktop needed. |
+| `dev/cloud-setup`, `dev/cloud/` | Installs the toolchain on a fresh Ubuntu machine, for cloud agents and CI. See [docs/cloud-agents.md](docs/cloud-agents.md). |
+| `docs/examples/` | Example khal and vdirsyncer config, without personal data. |
 | `hypr/redbeansand.lua` | Hyprland workspace and window rules, plus the `` SUPER+` `` bind. Loaded from `hyprland.lua` in the dotfiles repo. |
 
 ## How it fits together
@@ -133,6 +136,7 @@ as the ⟳ button), `settings`, `settings close`.
 
 ```bash
 dev/test                  # unit tests (dev/test settings  runs just settings.test.ts)
+dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size)
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector
