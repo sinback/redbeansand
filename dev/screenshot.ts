@@ -7,6 +7,7 @@ import system from "system"
 import style from "../app/style.css"
 import { error, loaded, refresh, reloadCalendars } from "../app/lib/calendar"
 import { loadClockFonts } from "../app/lib/clockFonts"
+import { loadRecipe } from "../app/lib/recipe"
 import Home, { HOME_WINDOW } from "../app/widget/Home"
 import { openSettings } from "../app/widget/SettingsPanel"
 
@@ -54,6 +55,7 @@ async function capture() {
   win.set_size_request(width, height)
   const paintable = new Gtk.WidgetPaintable({ widget: win })
 
+  await loadRecipe() // a failure shows on the card, as in the app
   await reloadCalendars()
   void refresh() // returns early if Home already started one, hence the wait
   for (let i = 0; !loaded.peek(); i++) {

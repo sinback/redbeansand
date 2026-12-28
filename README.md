@@ -9,6 +9,9 @@ calendar card: a month view that marks days with events, and an agenda for the s
 plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
 hover it for the last sync time or error), and the gear opens settings, where you can hide
 calendars.
+The bottom-left recipe card shows cheese and crackers, read from
+[`recipes/Cheese and crackers.cook`](recipes/) (a [Cooklang](https://cooklang.org) file) through
+CookCLI. Edits show the next time the window is shown (`bin/redbeansand open`).
 The top-left clock card shows the time, the date, and "Up next": the current or next timed event
 from your visible calendars. Agenda rows starting within 12 h get an "in 25 min" /
 "now · 20 min left" label, and past events are dimmed.
@@ -25,6 +28,12 @@ behind any card. The gothic digits are [Pirata One](https://fonts.google.com/spe
 Earlier clock face drafts (including digital watch and analog) are parked in
 `app/lib/clockFaces.ts`, unused by the app; `dev/render-clocks OUT.png` draws them.
 
+## Dependencies
+
+Besides AGS v3, GTK4 and khal (and vdirsyncer for syncing), the recipe card needs
+[CookCLI](https://github.com/cooklang/cookcli) 0.43.1, the tested version: the `cookcli-bin` AUR
+package. Without it the card says so and everything else works.
+
 ## Layout
 
 | Path | What |
@@ -32,6 +41,7 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 | `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
 | `bean-animation/` | Bean art source (sinback's handoff, `HANDOFF.md`): `bean.py` renderer, `hop.py` hop poses, `build_assets.py` renders the app's frames into `assets/bean/`. |
 | `assets/` | Art. `bean/` holds the hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
+| `recipes/` | Cooklang recipes. `app/lib/cook.ts` runs `cook` and parses its JSON; `app/lib/recipe.ts` holds what the card shows. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
@@ -93,6 +103,16 @@ This matters for redbeansand: any calendar we ask sinback to follow (like
 `redbeansand reminders`) is hard to get rid of on the phone later. Prefer hiding things in
 redbeansand's own settings over asking for a Google-side unfollow.
 
+### Recipes
+
+```
+recipes/*.cook --(cook recipe -f json, app/lib/cook.ts)--> app/lib/recipe.ts --> widget/RecipeCard.tsx
+```
+
+- The recipe is loaded at startup and on the `show` request. There's no `cook server` involved.
+- `RBS_RECIPE_DIR` reads recipes from another directory (default: the repo's `recipes/`).
+- For now the card always shows `Cheese and crackers.cook`.
+
 ### Notifications
 
 - `app/lib/notifier.ts` sends desktop notifications (via `notify-send`, so dunst) for VALARMs
@@ -119,7 +139,7 @@ redbeansand's own settings over asking for a Google-side unfollow.
 
 ### Requests
 
-`ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `sync` (same
+`ags request -i redbeansand <cmd>`: `show` (also reloads the recipe), `hide`, `refresh` (re-read calendars), `sync` (same
 as the ⟳ button), `settings`, `settings close`.
 
 ### Changes in `~/dotfiles`
@@ -151,7 +171,7 @@ RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cal
 bin/redbeansand restart   # back to the real calendars
 ```
 
-Tests cover pure logic (khal output parsing, retry/backoff, settings). Keep I/O and reactive
+Tests cover pure logic (khal and cook output parsing, retry/backoff, settings). Keep I/O and reactive
 state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
 (file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
 tests never touch your real settings or calendars.

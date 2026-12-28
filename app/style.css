@@ -337,6 +337,32 @@ button.sync-button.sync-error {
   opacity: 0.7;
 }
 
+/* --- recipe ----------------------------------------------------------------- */
+
+.recipe-card {
+  min-width: 260px;
+}
+
+.recipe-card .ingredient {
+  font-size: 13px;
+  padding: 2px 0;
+}
+
+.recipe-card .amount {
+  font-weight: 800;
+  font-feature-settings: "tnum";
+  color: @rbs_ray;
+}
+
+.recipe-card separator {
+  margin: 10px 0 8px;
+  background-color: alpha(@rbs_ray, 0.4);
+}
+
+.recipe-card .step {
+  font-size: 13px;
+}
+
 /* --- relative labels on agenda rows ----------------------------------------- */
 
 .event .relative {

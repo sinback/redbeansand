@@ -4,6 +4,7 @@
 if [[ -f /opt/redbeansand/env.sh ]]; then
     # shellcheck source=/dev/null
     . /opt/redbeansand/env.sh
+    [[ ! -d /opt/redbeansand/bin ]] || export PATH="/opt/redbeansand/bin:$PATH"
 elif ! command -v ags >/dev/null; then
     echo "ags not found. On a cloud machine, run dev/cloud-setup first." >&2
 fi

@@ -39,6 +39,8 @@ if [ -x redbeansand/dev/cloud-setup ]; then redbeansand/dev/cloud-setup; fi
 - `dev/cloud-setup` installs Nix and a pinned nixpkgs (GTK, GJS, khal, fonts), then compiles AGS
   v3 and Astal, which nixpkgs dropped in September 2026. Cloud sessions can't download archives of
   other people's GitHub repos, so those sources come file by file from `raw.githubusercontent.com`.
+- It also downloads a pinned CookCLI release for the recipe card. If the network blocks GitHub
+  release downloads, it warns and carries on: tests don't need `cook`.
 - `dev/cloud/sources.sha256` is the list of those files and their checksums. The other pins are at
   the top of `dev/cloud-setup`; the build is `dev/cloud/toolchain.nix`. When Arch updates AGS, GTK
   or khal on sinback's computer, bump the pins to match.

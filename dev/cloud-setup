@@ -21,17 +21,37 @@ NIXPKGS_SHA256=966c0562c134c4fc6748bb3ecd6e79985d234d2383875637d875d1db97ebc99e
 GNIM_URL=https://registry.npmjs.org/gnim/-/gnim-1.9.1.tgz
 GNIM_SHA512=5adb64cf3660d7baab24a1a4f3b1e5135cc7294758a22992aa39ac50bb780ba0cdab725f6123e160d8f052304c1c5a7364c6f25151e0a534d6e8821e8667bdb5
 
+COOK_VERSION=0.43.1
+COOK_URL=https://github.com/cooklang/cookcli/releases/download/v$COOK_VERSION/cook-$COOK_VERSION-linux-x86_64-musl.tar.gz
+COOK_SHA256=d622459578fe7b8e192b2c9161f3755be7416ada96c844f9e308cc8510d9d6b5
+
 [[ "$(uname -m)" == x86_64 ]] || { echo "cloud-setup: only x86_64 is supported" >&2; exit 1; }
+
+fetch() { curl -fsSL --retry 5 --retry-connrefused "$@"; }
+
+# CookCLI, for the recipe card. Only dev/screenshot uses it, so a network that
+# blocks GitHub release downloads gets a warning, not a failed setup.
+install_cook() {
+    [[ "$("$PREFIX/bin/cook" --version 2>/dev/null)" == "cookcli $COOK_VERSION "* ]] && return 0
+    local tmp ok=0
+    tmp="$(mktemp -d)"
+    fetch "$COOK_URL" -o "$tmp/cook.tar.gz" &&
+        echo "$COOK_SHA256  $tmp/cook.tar.gz" | sha256sum -c --quiet &&
+        tar -xzf "$tmp/cook.tar.gz" -C "$tmp" cook &&
+        install -D -m 0755 "$tmp/cook" "$PREFIX/bin/cook" && ok=1
+    rm -rf "$tmp"
+    ((ok)) || echo "cloud-setup: couldn't install cook; screenshots will show the recipe card's error" >&2
+}
 
 stamp="$(cat "${BASH_SOURCE[0]}" "$HERE"/* | sha256sum | cut -d' ' -f1)"
 if [[ -f "$PREFIX/env.sh" && "$(cat "$PREFIX/stamp" 2>/dev/null)" == "$stamp" ]]; then
+    install_cook
     echo "cloud-setup: already installed"
     exit 0
 fi
 
 say() { echo "cloud-setup: [${SECONDS}s] $*"; }
 root() { if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi; }
-fetch() { curl -fsSL --retry 5 --retry-connrefused "$@"; }
 
 missing=()
 for c in curl xz; do command -v "$c" >/dev/null || missing+=("${c/#xz/xz-utils}"); done
@@ -122,5 +142,6 @@ ln -sfn toolchain/env.sh "$PREFIX/env.sh"
 # shellcheck source=/dev/null
 (. "$PREFIX/env.sh" && ags --version && gjs --version && khal --version)
 rm -rf "$src"
+install_cook
 echo "$stamp" >"$PREFIX/stamp"
 say "done"

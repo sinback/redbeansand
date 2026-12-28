@@ -7,6 +7,7 @@ import { startSyncPolling, syncNow } from "./lib/sync"
 import { startClock } from "./lib/clock"
 import { startNotifier } from "./lib/notifier"
 import { loadClockFonts } from "./lib/clockFonts"
+import { loadRecipe } from "./lib/recipe"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -18,6 +19,7 @@ app.start({
     startWatching()
     startSyncPolling()
     startNotifier()
+    void loadRecipe()
     Home()
   },
   // `ags request -i redbeansand <cmd>` lands here (used by bin/redbeansand).
@@ -27,6 +29,7 @@ app.start({
       case "show":
         app.get_window(HOME_WINDOW)?.present()
         void refresh()
+        void loadRecipe()
         return res("ok")
       case "refresh":
         void refresh()

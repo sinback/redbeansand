@@ -5,6 +5,7 @@ import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
 import Clock from "./Clock"
 import Framed from "./Framed"
+import RecipeCard from "./RecipeCard"
 import { settings } from "../lib/settingsStore"
 import Bean from "./Bean"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
@@ -99,6 +100,7 @@ export default function Home() {
           <CalendarCard />
         </Framed>
         <Clock $type="overlay" />
+        <RecipeCard $type="overlay" />
         <SettingsScrim $type="overlay" />
         <SettingsPanel $type="overlay" />
       </Gtk.Overlay>

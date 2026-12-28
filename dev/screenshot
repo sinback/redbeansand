@@ -32,7 +32,7 @@ trap '[[ -z "$broadway" ]] || kill "$broadway" 2>/dev/null || true; rm -rf "$T"'
 mkdir -p -m 0700 "$T/run" "$T/home/.config/gtk-4.0"
 
 # A clean session: nothing from the caller's desktop, theme or settings.
-unset RBS_SETTINGS_FILE WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
+unset RBS_SETTINGS_FILE RBS_RECIPE_DIR WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
     XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" TZ=America/New_York LC_ALL=C.UTF-8
 export RBS_FREEZE_TIME="$time"
