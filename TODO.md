@@ -72,22 +72,6 @@ one.)
 - [ ] Add "create your bean" experience (meant to serve as a project setup step, or as a "fresh start"
   if users want to use a new bean mascot.
 
-## Recipe widget
-Some of these ideas are everyday planning moves sinback already makes with Claude, but might be
-complicated to implement in software (eg. interleaving, described below).
-- [ ] Investigate extant self-hosted recipe server options. From sinback's cursory investigation so far:
-  - CookCLI (Cooklang)?
-  - Mealie?
-  - Tandoor Recipes?
-- [ ] Work on very simple/low-energy recipe cards first (cheese and crackers, yogurt with random topping)
-- [ ] Timer and notification integration (eg: check on the cookies (high priority/noisy notification),
-  check on the braise (lower priority))
-- [ ] Interleaving multiple kitchen tasks into one plan (eg. 4 lb of beef: use 1 lb for fajitas, braise
-  the other 3, all in one day's plan).
-- [ ] Local tools for recipe scaling and conversion. LLMs and humans both make volume errors; there's
-  a USDA database with standardizations like "one clove of garlic is ~3g edible material" which we
-  can probably leverage.
-
 ## Other status widget
 - [ ] Before working on these, we need a launcher-type utility for spawning them, because they shouldn't
   take up screen real estate by default. Idea so far is partial, not complete, and I'd like your input
