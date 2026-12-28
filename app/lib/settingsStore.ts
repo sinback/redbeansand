@@ -1,6 +1,6 @@
 import GLib from "gi://GLib"
 import { createState } from "ags"
-import { parseSettings, serializeSettings, withCalendarHidden, withNotifyAllCalendars, withTheme, type Settings, type Theme } from "./settings"
+import { parseSettings, serializeSettings, withCalendarHidden, withNotifyAllCalendars, withTheme, withTimerView, type Settings, type Theme, type TimerView } from "./settings"
 
 /**
  * Live settings: loaded once at startup from
@@ -57,6 +57,14 @@ export function setNotifyAllCalendars(allCalendars: boolean) {
 export function setTheme(theme: Theme) {
   const current = settings.peek()
   const next = withTheme(current, theme)
+  if (next === current) return
+  setSettingsState(next)
+  save(next)
+}
+
+export function setTimerView(view: TimerView) {
+  const current = settings.peek()
+  const next = withTimerView(current, view)
   if (next === current) return
   setSettingsState(next)
   save(next)

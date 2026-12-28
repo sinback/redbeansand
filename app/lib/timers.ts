@@ -242,3 +242,25 @@ export function parseTimers(text: string | null): { timers: Timer[]; warning?: s
 export function serializeTimers(timers: Timer[]): string {
   return JSON.stringify({ timers }, null, 2) + "\n"
 }
+
+/** What the full circle of the ambient dial stands for, like a kitchen analog timer. */
+export const DIAL_SECONDS = 3600
+
+/**
+ * The ambient dial's view of the time left: how much of the disc is filled,
+ * and how many further whole hours are behind it (drawn as dots). 25 minutes
+ * is 25/60 of a disc; 90 minutes is half a disc and one dot.
+ */
+export function dialReading(seconds: number): { fraction: number; hours: number } {
+  if (seconds <= 0) return { fraction: 0, hours: 0 }
+  const hours = Math.ceil(seconds / DIAL_SECONDS) - 1
+  return { fraction: (seconds - hours * DIAL_SECONDS) / DIAL_SECONDS, hours }
+}
+
+/** A calm "19 min left": whole minutes, rounded up. */
+export function roughTimeLeft(seconds: number): string {
+  if (seconds < 60) return "under a minute left"
+  const minutes = Math.ceil(seconds / 60)
+  const [h, m] = [Math.floor(minutes / 60), minutes % 60]
+  return `${[h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ")} left`
+}

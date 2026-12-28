@@ -15,6 +15,9 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
 `90s`, `1h30m`, `4:30`), queue several with "+ Step" to make a sequence, or press Pomodoro
 (4 × 25 min work with 5 min breaks, then 15 min). Each step that ends sends a notification.
+The card's "Dial" button swaps the digits for a calmer view: a solid disc per timer that empties
+like a kitchen analog timer (click it to pause or resume). A full circle is 60 minutes; longer
+timers show the current hour on the disc and a dot for each further hour.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -121,6 +124,8 @@ redbeansand's own settings over asking for a Google-side unfollow.
   the next step starts when the last one ended. Steps that ran out while the app was asleep or
   closed send one notification per timer on return, with the time they ended.
 - A finished timer stays on the card until dismissed or started again.
+- The dial (`lib/dial.ts`, `widget/TimerDial.tsx`) is another view of the same timers. The choice
+  is saved as `timers.view` in settings.
 
 ### Settings
 
@@ -152,7 +157,7 @@ as the ⟳ button), `settings`, `settings close`, `timer <length> [name], ...`
 
 ```bash
 dev/test                  # unit tests (dev/test settings  runs just settings.test.ts)
-dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size, --no-timers)
+dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size, --no-timers, --dial)
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector

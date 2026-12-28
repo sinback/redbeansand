@@ -9,7 +9,14 @@ export const THEMES = ["classic", "gothic", "crt"] as const
 /** Window and card styling for the whole workspace. */
 export type Theme = (typeof THEMES)[number]
 
+export const TIMER_VIEWS = ["digits", "dial"] as const
+/** The timer card's countdowns: digits with controls, or calm emptying discs. */
+export type TimerView = (typeof TIMER_VIEWS)[number]
+
 export interface Settings {
+  timers: {
+    view: TimerView
+  }
   appearance: {
     theme: Theme
   }
@@ -30,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   appearance: { theme: "gothic" },
   calendar: { hidden: [] },
   notifications: { allCalendars: false },
+  timers: { view: "digits" },
 }
 
 export interface ParseResult {
@@ -82,8 +90,18 @@ export function parseSettings(text: string | null): ParseResult {
   if (THEMES.includes(appearance.theme as Theme)) theme = appearance.theme as Theme
   else if (appearance.theme !== undefined) warnings.push(`appearance.theme is not one of ${THEMES.join(", ")}`)
 
+  const timers = isObject(raw.timers) ? raw.timers : {}
+  let view: TimerView = DEFAULT_SETTINGS.timers.view
+  if (TIMER_VIEWS.includes(timers.view as TimerView)) view = timers.view as TimerView
+  else if (timers.view !== undefined) warnings.push(`timers.view is not one of ${TIMER_VIEWS.join(", ")}`)
+
   return {
-    settings: { appearance: { theme }, calendar: { hidden }, notifications: { allCalendars } },
+    settings: {
+      appearance: { theme },
+      calendar: { hidden },
+      notifications: { allCalendars },
+      timers: { view },
+    },
     warning: warnings.length ? warnings.join("; ") : undefined,
   }
 }
@@ -154,4 +172,10 @@ export function calendarRowKey(row: CalendarRow): string {
 export function withTheme(settings: Settings, theme: Theme): Settings {
   if (settings.appearance.theme === theme) return settings
   return { ...settings, appearance: { ...settings.appearance, theme } }
+}
+
+/** Same object back when unchanged (see withCalendarHidden). */
+export function withTimerView(settings: Settings, view: TimerView): Settings {
+  if (settings.timers.view === view) return settings
+  return { ...settings, timers: { ...settings.timers, view } }
 }

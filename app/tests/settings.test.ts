@@ -9,6 +9,7 @@ import {
   serializeSettings,
   withCalendarHidden,
   withNotifyAllCalendars,
+  withTimerView,
 } from "../lib/settings"
 
 test("missing or empty file gives defaults without a warning", () => {
@@ -73,7 +74,7 @@ test("withNotifyAllCalendars toggles and returns the same object when unchanged"
 })
 
 test("serialize/parse round-trips", () => {
-  const s = { appearance: { theme: "crt" as const }, calendar: { hidden: ["Birthdays", "Holidays in United States"] }, notifications: { allCalendars: true } }
+  const s = { appearance: { theme: "crt" as const }, calendar: { hidden: ["Birthdays", "Holidays in United States"] }, notifications: { allCalendars: true }, timers: { view: "dial" as const } }
   eq(parseSettings(serializeSettings(s)), { settings: s })
 })
 
@@ -140,6 +141,15 @@ test("appearance.theme: parsed, defaulted, and validated", () => {
   ok(bad.warning !== undefined)
   ok(withTheme(DEFAULT_SETTINGS, DEFAULT_SETTINGS.appearance.theme) === DEFAULT_SETTINGS)
   eq(withTheme(DEFAULT_SETTINGS, "classic").appearance.theme, "classic")
+})
+
+test("timers.view: parsed, defaulted, and validated", () => {
+  eq(parseSettings('{"timers": {"view": "dial"}}').settings.timers.view, "dial")
+  const bad = parseSettings('{"timers": {"view": "jar"}}')
+  eq(bad.settings.timers.view, "digits")
+  ok(bad.warning?.includes("timers.view"))
+  ok(withTimerView(DEFAULT_SETTINGS, "digits") === DEFAULT_SETTINGS)
+  eq(withTimerView(DEFAULT_SETTINGS, "dial").timers.view, "dial")
 })
 
 await run()

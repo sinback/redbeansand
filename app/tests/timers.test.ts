@@ -2,6 +2,8 @@ import { test, eq, ok, run } from "./harness"
 import {
   advance,
   createTimer,
+  dialReading,
+  roughTimeLeft,
   formatCountdown,
   formatLength,
   parseDuration,
@@ -141,6 +143,21 @@ test("parseTimers drops what it can't use", () => {
   const r = parseTimers(JSON.stringify({ timers: [good, { ...good, index: 5 }, { ...good, state: {} }, 3] }))
   eq(r.timers, [good])
   ok(r.warning)
+})
+
+test("dial: a full circle is an hour, longer timers add a dot per hour", () => {
+  eq(dialReading(0), { fraction: 0, hours: 0 })
+  eq(dialReading(25 * 60), { fraction: 25 / 60, hours: 0 })
+  eq(dialReading(3600), { fraction: 1, hours: 0 })
+  eq(dialReading(90 * 60), { fraction: 0.5, hours: 1 })
+  eq(dialReading(2 * 3600), { fraction: 1, hours: 1 })
+})
+
+test("rough time left rounds up to whole minutes", () => {
+  eq(roughTimeLeft(59), "under a minute left")
+  eq(roughTimeLeft(61), "2 min left")
+  eq(roughTimeLeft(3600), "1 h left")
+  eq(roughTimeLeft(3900), "1 h 5 min left")
 })
 
 await run()
