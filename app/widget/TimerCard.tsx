@@ -2,6 +2,8 @@ import Pango from "gi://Pango"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "ags"
 import { now } from "../lib/clock"
+import { setTimerView, settings } from "../lib/settingsStore"
+import TimerDial from "./TimerDial"
 import {
   pauseTimer,
   removeTimer,
@@ -222,6 +224,8 @@ function NewTimer() {
 
 export default function TimerCard() {
   const ids = timers.as((ts) => ts.map((t) => t.id))
+  const dial = settings.as((s) => s.timers.view === "dial")
+  const none = ids.as((i) => i.length === 0)
 
   return (
     <Framed
@@ -230,19 +234,42 @@ export default function TimerCard() {
       valign={Gtk.Align.START}
       sensitive={settingsOpen.as((open) => !open)}
     >
-      <label class="card-heading" label="Timers" xalign={0} />
+      <box>
+        <label class="card-heading" label="Timers" hexpand xalign={0} />
+        <button
+          class="view-toggle"
+          tooltipText={dial.as((d) => (d ? "Show digits and controls" : "Show as emptying discs"))}
+          onClicked={() => setTimerView(dial.peek() ? "digits" : "dial")}
+        >
+          <label label={dial.as((d) => (d ? "Digits" : "Dial"))} />
+        </button>
+      </box>
       <Gtk.ScrolledWindow
         class="timer-list"
         hscrollbarPolicy={Gtk.PolicyType.NEVER}
         propagateNaturalHeight
-        maxContentHeight={260}
-        visible={ids.as((i) => i.length > 0)}
+        maxContentHeight={320}
+        visible={createComputed(() => !dial() && !none())}
       >
         <box orientation={Gtk.Orientation.VERTICAL}>
           <For each={ids}>{(id) => <TimerRow id={id} />}</For>
         </box>
       </Gtk.ScrolledWindow>
-      <NewTimer />
+      <Gtk.ScrolledWindow
+        class="dial-list"
+        hscrollbarPolicy={Gtk.PolicyType.NEVER}
+        propagateNaturalHeight
+        maxContentHeight={420}
+        visible={createComputed(() => dial() && !none())}
+      >
+        <box orientation={Gtk.Orientation.VERTICAL} spacing={10}>
+          <For each={ids}>{(id) => <TimerDial id={id} />}</For>
+        </box>
+      </Gtk.ScrolledWindow>
+      {/* The dial view stays quiet; the form comes back when there's nothing to watch. */}
+      <box orientation={Gtk.Orientation.VERTICAL} visible={createComputed(() => !dial() || none())}>
+        <NewTimer />
+      </box>
     </Framed>
   )
 }

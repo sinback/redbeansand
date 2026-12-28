@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render the real app to a PNG, without a desktop, Google or your settings:
 #
-#   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings] [--no-timers]
+#   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings] [--no-timers] [--dial]
 #                          [--time YYYY-MM-DDTHH:MM:SS] [--size WxH]
 #
 # Uses sample events (dev/make-fixture), sample timers and a stopped clock, so
@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 . "$ROOT/dev/env.sh"
 
 usage() { sed -n '2,8s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
-out="" theme=gothic settings="" timers=1 time=2026-03-10T12:47:35 size=1920x1050
+out="" theme=gothic settings="" timers=1 view=digits time=2026-03-10T12:47:35 size=1920x1050
 while (($#)); do
     case "$1" in
         --theme) theme="${2:?}"; shift ;;
@@ -19,6 +19,7 @@ while (($#)); do
         --size) size="${2:?}"; shift ;;
         --settings) settings=1 ;;
         --no-timers) timers="" ;;
+        --dial) view=dial ;;
         -*) usage ;;
         *) [[ -z "$out" ]] || usage; out="$1" ;;
     esac
@@ -40,7 +41,7 @@ export RBS_FREEZE_TIME="$time"
 export RBS_KHAL_CONFIG="$T/fixture/khal.conf" RBS_CALENDAR_DIR="$T/fixture/cals"
 export GDK_BACKEND=broadway BROADWAY_DISPLAY=:0 GTK_THEME=Default:dark GSK_RENDERER=cairo GSETTINGS_BACKEND=memory
 mkdir -p "$HOME/.config/redbeansand"
-printf '{"appearance":{"theme":"%s"}}' "$theme" >"$HOME/.config/redbeansand/settings.json"
+printf '{"appearance":{"theme":"%s"},"timers":{"view":"%s"}}' "$theme" "$view" >"$HOME/.config/redbeansand/settings.json"
 if [[ -n "$timers" ]]; then
     now="$(date -d "$time" +%s)"
     mkdir -p "$HOME/.local/state/redbeansand"

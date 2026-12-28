@@ -445,6 +445,55 @@ button.timer-button.primary {
   color: #ffb4ab;
 }
 
+button.view-toggle {
+  padding: 0 8px;
+  min-height: 0;
+  border-radius: 6px;
+  border: 1px solid alpha(@rbs_ray, 0.3);
+  background: transparent;
+  box-shadow: none;
+  color: alpha(@rbs_cream, 0.75);
+  font-size: 11px;
+}
+
+button.view-toggle:hover {
+  background: alpha(@rbs_ray, 0.2);
+  color: @rbs_cream;
+}
+
+.dial-list {
+  margin-top: 8px;
+}
+
+button.dial-button {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dial .timer-name {
+  font-size: 14px;
+}
+
+.dial-caption {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.dial-hours {
+  font-size: 9px;
+  color: @rbs_ray;
+}
+
+.dial.done .dial-caption {
+  color: @rbs_ray;
+  opacity: 1;
+}
+
 /* --- relative labels on agenda rows ----------------------------------------- */
 
 .event .relative {
