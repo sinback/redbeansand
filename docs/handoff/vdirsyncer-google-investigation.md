@@ -17,7 +17,7 @@ Read first:
 - `docs/google-calendar-setup.md`: how auth and sync are set up.
 - `docs/reminders.md`: the two-way reminders calendar and the "Google rewrites uploads"
   finding.
-- `TODO.md`, the "Sync speed" entry: the bug, the upstream links, the ways forward.
+- [Issue #3](https://github.com/sinback/redbeansand/issues/3): where this stands now.
 - Live config (stowed from `~/dotfiles`): `~/.config/vdirsyncer/config`.
 
 ## The problems
