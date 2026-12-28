@@ -84,7 +84,7 @@ journalctl --user -u vdirsyncer                  # logs
   Google return hrefs for split recurring series (`…_R20240121T210000@google.com`) that it
   then 404s on, failing the whole calendar with `NotFoundError`. Unfiltered, the first sync
   is ~8k events (~33 MB), and later no-change syncs take a few seconds. Google *Reminders*
-  aren't available over CalDAV either way (see `TODO.md`).
+  aren't available over CalDAV either way.
 - **The first khal run after a big sync is slow** (it indexes every event into
   `~/.cache/khal/khal.db`). Other khal runs can fail with `database is locked` meanwhile;
   redbeansand retries.

@@ -7,7 +7,7 @@ notifications in the app yet.
 ## Requirements (from sinback)
 
 - Reminders must fire **on time**, with real due times. That rules out Google Tasks, whose
-  API keeps only due dates (see `TODO.md`).
+  API keeps only due dates and discards the time.
 - Syncing through **Google Calendar** should be supported, since many people already use it.
 - A **local-only** option is required, so ephemeral things (pomodoros, timers) can't leave
   dead events in anyone's Google Calendar when a laptop sleeps or closes.
