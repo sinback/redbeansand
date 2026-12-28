@@ -518,3 +518,8 @@ overlay.rbs-frame.launcher-terminal-frame {
   font-family: monospace;
   font-size: 12px;
 }
+
+/* Can't run here: grey, with how to get it. */
+.launcher-match.unavailable .name {
+  color: alpha(@rbs_cream, 0.4);
+}

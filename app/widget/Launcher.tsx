@@ -8,7 +8,8 @@ import Pango from "gi://Pango"
 import type Vte from "gi://Vte?version=3.91"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "ags"
-import { findCommand, matchCommands, type Command } from "../lib/commands"
+import { canRun } from "../lib/available"
+import { COMMANDS, findCommand, matchCommands, type Command } from "../lib/commands"
 import { describeExit, isBlockedKey, terminalColors } from "../lib/terminal"
 import { settings } from "../lib/settingsStore"
 import Framed from "./Framed"
@@ -30,10 +31,19 @@ let entry: Gtk.Entry
 let terminalHolder: Gtk.Box
 let copyButton: Gtk.Button
 const [copied, setCopied] = createState(false)
+/** Names of commands whose check failed. */
+const [unavailable, setUnavailable] = createState<string[]>([])
+
+/** Run on each opening, so installing something takes effect right away. */
+async function checkCommands() {
+  const results = await Promise.all(COMMANDS.map((c) => canRun(c.check)))
+  setUnavailable(COMMANDS.filter((_, i) => !results[i]).map((c) => c.name))
+}
 
 export function openLauncher() {
   if (isLauncherOpen()) return
   setLauncher({ view: "prompt" })
+  void checkCommands()
   entry.set_text("/")
   entry.grab_focus_without_selecting()
   entry.set_position(-1)
@@ -71,7 +81,9 @@ async function run(command: Command) {
     setLauncher({ view: "message", command, text, output })
     if (output) copyButton.grab_focus()
   }
-  if (!GLib.find_program_in_path(command.argv[0])) return fail(`${command.title} isn't installed.`)
+  if (!GLib.find_program_in_path(command.argv[0])) {
+    return fail(`${command.title} isn't installed. Try: ${command.install}`)
+  }
   // Loaded on first use, so the app still starts without it.
   let vte: typeof Vte
   try {
@@ -103,8 +115,7 @@ async function run(command: Command) {
   terminal.spawn_async(
     vte.PtyFlags.DEFAULT,
     GLib.get_home_dir(),
-    // PYENV_VERSION: as for khal, pyenv would otherwise pick the Python.
-    ["env", "PYENV_VERSION=system", ...command.argv],
+    command.argv,
     null,
     GLib.SpawnFlags.SEARCH_PATH,
     null,
@@ -144,17 +155,26 @@ export function LauncherPrompt() {
         onNotifyText={(self) => setQuery(self.text)}
         onActivate={(self) => {
           const command = findCommand(self.text)
-          if (command) void run(command)
+          // A greyed-out command stays put, with its install hint showing.
+          if (command && !unavailable.peek().includes(command.name)) void run(command)
         }}
       />
       <box orientation={Gtk.Orientation.VERTICAL}>
         <For each={matches}>
-          {(c: Command) => (
-            <box class="launcher-match" spacing={12}>
-              <label class="name" label={`/${c.name}`} />
-              <label class="hint" label={c.description} hexpand xalign={1} />
-            </box>
-          )}
+          {(c: Command) => {
+            const missing = unavailable.as((names) => names.includes(c.name))
+            return (
+              <box class={missing.as((m) => (m ? "launcher-match unavailable" : "launcher-match"))} spacing={12}>
+                <label class="name" label={`/${c.name}`} />
+                <label
+                  class="hint"
+                  label={missing.as((m) => (m ? `Not available. Try: ${c.install}` : c.description))}
+                  hexpand
+                  xalign={1}
+                />
+              </box>
+            )
+          }}
         </For>
       </box>
       <label class="launcher-none" label="No such command." xalign={0} visible={matches.as((m) => m.length === 0)} />

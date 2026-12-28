@@ -32,8 +32,10 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 
 ## Dependencies
 
-On Arch, besides AGS, khal and vdirsyncer, the launcher needs `glances` and `vte4` (the GTK4 build
-of VTE). Without them the app still runs, and the panel says what's missing.
+On Arch, besides AGS, khal and vdirsyncer, the launcher needs `vte4` (the GTK4 build of VTE) and
+Glances, installed with `pip install glances`. Without them the app still runs: `/glances` is greyed
+out if `glances -V` fails, and the panel says so if `vte4` is missing. With pyenv, Glances has to be
+in the version that's active in your home directory.
 
 ## Layout
 
@@ -133,6 +135,7 @@ redbeansand's own settings over asking for a Google-side unfollow.
   to get a new `/` command; `app/widget/Launcher.tsx` runs it in a VTE terminal.
 - If a command exits with an error, the panel shows what it printed, with a copy button. It
   also goes to `bin/redbeansand log`.
+- Each command has a `check` (run whenever the prompt opens) and an `install` hint.
 - Only one thing is open at a time: `/` does nothing while settings or a command is open.
 - Terminal colors and the keys kept from the program are in `app/lib/terminal.ts`. Glances'
   terminal UI draws with the terminal's 16 colors, so the palette is set on the terminal.

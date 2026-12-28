@@ -8,8 +8,12 @@ export interface Command {
   name: string
   aliases: string[]
   description: string
-  /** What runs in the launcher's terminal. argv[0] must be on PATH. */
+  /** What runs in the launcher's terminal. */
   argv: string[]
+  /** Exits 0 if the command can run; otherwise it's greyed out. */
+  check: string[]
+  /** How to get it, shown when it can't run. */
+  install: string
   /** Shown to people: "Glances isn't installed." */
   title: string
 }
@@ -20,6 +24,8 @@ export const COMMANDS: Command[] = [
     aliases: ["top"],
     description: "Processes, CPU, memory and network",
     argv: ["glances"],
+    check: ["glances", "-V"],
+    install: "pip install glances",
     title: "Glances",
   },
 ]
