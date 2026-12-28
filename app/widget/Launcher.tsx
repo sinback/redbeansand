@@ -9,7 +9,7 @@ import type Vte from "gi://Vte?version=3.91"
 import { Gtk } from "ags/gtk4"
 import { createComputed, createState, For } from "ags"
 import { findCommand, matchCommands, type Command } from "../lib/commands"
-import { isBlockedKey, terminalColors } from "../lib/terminal"
+import { describeExit, isBlockedKey, terminalColors } from "../lib/terminal"
 import { settings } from "../lib/settingsStore"
 import Framed from "./Framed"
 
@@ -18,7 +18,7 @@ type LauncherState =
   | { view: "prompt" }
   | { view: "terminal"; command: Command }
   /** The command couldn't run, or died: say why instead. */
-  | { view: "message"; command: Command; text: string }
+  | { view: "message"; command: Command; text: string; output: string }
 
 const [launcher, setLauncher] = createState<LauncherState>({ view: "closed" })
 const [query, setQuery] = createState("")
@@ -28,6 +28,8 @@ export const isLauncherOpen = () => launcher.peek().view !== "closed"
 
 let entry: Gtk.Entry
 let terminalHolder: Gtk.Box
+let copyButton: Gtk.Button
+const [copied, setCopied] = createState(false)
 
 export function openLauncher() {
   if (isLauncherOpen()) return
@@ -62,9 +64,12 @@ function rgba(hex: string): Gdk.RGBA {
 
 async function run(command: Command) {
   setLauncher({ view: "terminal", command })
-  const fail = (text: string) => {
+  const fail = (text: string, output = "") => {
     close()
-    setLauncher({ view: "message", command, text })
+    if (output) console.error(`launcher: ${text}\n${output}`)
+    setCopied(false)
+    setLauncher({ view: "message", command, text, output })
+    if (output) copyButton.grab_focus()
   }
   if (!GLib.find_program_in_path(command.argv[0])) return fail(`${command.title} isn't installed.`)
   // Loaded on first use, so the app still starts without it.
@@ -77,7 +82,7 @@ async function run(command: Command) {
   }
 
   const colors = terminalColors(settings.peek().appearance.theme)
-  const terminal = new vte.Terminal({ hexpand: true, vexpand: true, scrollbackLines: 0 })
+  const terminal = new vte.Terminal({ hexpand: true, vexpand: true, scrollbackLines: 2000 })
   terminal.set_colors(rgba(colors.foreground), rgba(colors.background), colors.palette.map(rgba))
   terminal.set_clear_background(false)
   if (colors.font) terminal.set_font(Pango.FontDescription.from_string(colors.font))
@@ -87,8 +92,11 @@ async function run(command: Command) {
   terminal.add_controller(keys)
 
   terminal.connect("child-exited", (_t, status) => {
-    if (status === 0) close()
-    else fail(`${command.title} stopped unexpectedly (wait status ${status}).`)
+    if (status === 0) return close()
+    // What's left on screen once it has gone: its traceback or complaint.
+    const [, row] = terminal.get_cursor_position()
+    const [text] = terminal.get_text_range_format(vte.Format.TEXT, 0, 0, row + 1, 0)
+    fail(`${command.title} stopped unexpectedly (${describeExit(status)}).`, text?.trim() ?? "")
   })
 
   terminalHolder.append(terminal)
@@ -169,18 +177,59 @@ export function LauncherTerminal() {
 }
 
 export function LauncherMessage() {
-  const text = createComputed(() => {
+  const message = createComputed(() => {
     const s = launcher()
-    return s.view === "message" ? s.text : ""
+    return s.view === "message" ? s : null
   })
+  const output = message.as((m) => m?.output ?? "")
+  const hasOutput = output.as((o) => o !== "")
+
+  function copy(self: Gtk.Button) {
+    const m = message.peek()
+    if (!m) return
+    self.get_clipboard().set_content(Gdk.ContentProvider.new_for_value(`${m.text}\n\n${m.output}\n`))
+    setCopied(true)
+  }
+
   return (
     <Framed
       class="launcher-prompt"
       halign={Gtk.Align.CENTER}
       valign={Gtk.Align.CENTER}
       visible={launcher.as((s) => s.view === "message")}
+      spacing={8}
     >
-      <label class="launcher-message" label={text} wrap maxWidthChars={44} />
+      <label class="launcher-message" label={message.as((m) => m?.text ?? "")} wrap maxWidthChars={60} />
+      <Gtk.ScrolledWindow
+        // Open at the end, where a traceback names the error.
+        $={(self) => {
+          const scroll = self.get_vadjustment()
+          // Deferred: this fires mid-layout, too late to move what's being drawn.
+          scroll.connect("changed", () => {
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+              scroll.set_value(scroll.upper)
+              return GLib.SOURCE_REMOVE
+            })
+          })
+        }}
+        class="launcher-output"
+        visible={hasOutput}
+        hscrollbarPolicy={Gtk.PolicyType.NEVER}
+        propagateNaturalHeight
+        maxContentHeight={420}
+        widthRequest={820}
+      >
+        <label label={output} selectable wrap wrapMode={Pango.WrapMode.WORD_CHAR} xalign={0} yalign={0} />
+      </Gtk.ScrolledWindow>
+      <button
+        $={(self) => (copyButton = self)}
+        class="done"
+        halign={Gtk.Align.CENTER}
+        visible={hasOutput}
+        onClicked={copy}
+      >
+        <label label={copied.as((c) => (c ? "Copied" : "Copy to clipboard"))} />
+      </button>
       <label class="hint" label="q or Esc to close" />
     </Framed>
   )

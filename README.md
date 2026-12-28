@@ -131,6 +131,8 @@ redbeansand's own settings over asking for a Google-side unfollow.
 
 - Commands live in `app/lib/commands.ts` (pure, tested). Add an entry with the program's `argv`
   to get a new `/` command; `app/widget/Launcher.tsx` runs it in a VTE terminal.
+- If a command exits with an error, the panel shows what it printed, with a copy button. It
+  also goes to `bin/redbeansand log`.
 - Only one thing is open at a time: `/` does nothing while settings or a command is open.
 - Terminal colors and the keys kept from the program are in `app/lib/terminal.ts`. Glances'
   terminal UI draws with the terminal's 16 colors, so the palette is set on the terminal.

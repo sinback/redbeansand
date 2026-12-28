@@ -506,3 +506,15 @@ overlay.rbs-frame.launcher-terminal-frame {
 .theme-gothic .launcher-terminal {
   padding: 62px 30px 30px;
 }
+
+.launcher-output {
+  border-radius: 8px;
+  border: 2px solid alpha(@rbs_ray, 0.5);
+  background: alpha(black, 0.3);
+}
+
+.launcher-output label {
+  padding: 8px 10px;
+  font-family: monospace;
+  font-size: 12px;
+}

@@ -59,3 +59,9 @@ export function isLauncherKey(keyval: number, state: number): boolean {
   if (state & (CONTROL_MASK | ALT_MASK | SUPER_MASK)) return false
   return keyval === Gdk.KEY_slash || keyval === Gdk.KEY_KP_Divide
 }
+
+/** A wait status, as VTE reports it, in words. */
+export function describeExit(status: number): string {
+  const signal = status & 0x7f
+  return signal ? `killed by signal ${signal}` : `exit status ${status >> 8}`
+}

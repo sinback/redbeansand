@@ -1,6 +1,6 @@
 import Gdk from "gi://Gdk?version=4.0"
 import { test, eq, run } from "./harness"
-import { isBlockedKey, isLauncherKey, terminalColors } from "../lib/terminal"
+import { describeExit, isBlockedKey, isLauncherKey, terminalColors } from "../lib/terminal"
 import { THEMES } from "../lib/settings"
 
 const CTRL = Gdk.ModifierType.CONTROL_MASK
@@ -28,6 +28,11 @@ test("only an unmodified slash opens the launcher", () => {
   eq(isLauncherKey(Gdk.KEY_slash, Gdk.ModifierType.SHIFT_MASK), true)
   eq(isLauncherKey(Gdk.KEY_slash, CTRL), false)
   eq(isLauncherKey(Gdk.KEY_q, 0), false)
+})
+
+test("wait statuses are decoded", () => {
+  eq(describeExit(127 << 8), "exit status 127")
+  eq(describeExit(9), "killed by signal 9")
 })
 
 await run()
