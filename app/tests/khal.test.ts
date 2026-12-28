@@ -1,5 +1,5 @@
-import { test, eq, throws, run } from "./harness"
-import { endUnixExclusive, parseKhalOutput } from "../lib/khal"
+import { test, ok, eq, throws, run } from "./harness"
+import { endUnixExclusive, parseKhalOutput, isTransientError } from "../lib/khal"
 import GLib from "gi://GLib"
 
 type Raw = Partial<Record<string, unknown>>
@@ -118,6 +118,12 @@ test("alarms-list is parsed; junk entries and a missing field are tolerated", ()
   ])
   const [none] = parseKhalOutput(output([{ "alarms-list": undefined }]))
   eq(none.alarms, [])
+})
+
+test("isTransientError: cache contention only", () => {
+  ok(isTransientError(new Error("sqlite3.OperationalError: database is locked")))
+  ok(isTransientError("sqlite3.IntegrityError: UNIQUE constraint failed: calendars.calendar"))
+  ok(!isTransientError(new Error("critical: Cannot read config file")))
 })
 
 await run()
