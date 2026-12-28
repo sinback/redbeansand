@@ -5,6 +5,7 @@
 
 Writes, all at 6x (1920x1080, which the home window shows at 1:1, so no
 runtime scaling blurs the pixels):
+  rest.png                 the bean standing still, transparent like the hop frames
   hop_0.png .. hop_7.png   transparent hop frames (bean, lines, floor shadow)
   backdrop_plum.png        plum background + Claude mascot, no bean
 """
@@ -15,6 +16,7 @@ import bean
 import hop
 
 SCALE = 6
+REST = (0, 1.00, 1.00, 18, 1.00)  # on the floor, unstretched (see hop.POSES)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "bean")
 
 
@@ -36,11 +38,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     backdrop().resize((bean.W * SCALE, bean.H * SCALE), Image.Resampling.NEAREST).save(
         os.path.join(OUT, "backdrop_plum.png"), optimize=True)
-    for i, pose in enumerate(hop.POSES):
+    poses = {"rest": REST, **{f"hop_{i}": pose for i, pose in enumerate(hop.POSES)}}
+    for name, pose in poses.items():
         f = hop.frame(*pose)
         f.resize((bean.W * SCALE, bean.H * SCALE), Image.Resampling.NEAREST).save(
-            os.path.join(OUT, f"hop_{i}.png"), optimize=True)
-    print(f"wrote {len(hop.POSES)} frames + backdrop to {os.path.normpath(OUT)}")
+            os.path.join(OUT, f"{name}.png"), optimize=True)
+    print(f"wrote {len(poses)} frames + backdrop to {os.path.normpath(OUT)}")
 
 
 if __name__ == "__main__":

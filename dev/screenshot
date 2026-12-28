@@ -4,7 +4,7 @@
 #   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings] [--no-timers]
 #                          [--time YYYY-MM-DDTHH:MM:SS] [--size WxH]
 #
-# Uses sample events (dev/make-fixture), sample timers and a stopped clock, so
+# Uses sample events (dev/make-fixture), timers, notifications and a stopped clock, so
 # the same code gives the same picture. Safe to run several at once, and next to the live app.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
@@ -34,7 +34,7 @@ mkdir -p -m 0700 "$T/run" "$T/home/.config/gtk-4.0"
 
 # A clean session: nothing from the caller's desktop, theme or settings.
 unset RBS_SETTINGS_FILE WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
-    RBS_TIMERS_FILE XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+    RBS_TIMERS_FILE RBS_NOTICES_FILE XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" TZ=America/New_York LC_ALL=C.UTF-8
 export RBS_FREEZE_TIME="$time"
 export RBS_KHAL_CONFIG="$T/fixture/khal.conf" RBS_CALENDAR_DIR="$T/fixture/cals"
@@ -50,6 +50,13 @@ if [[ -n "$timers" ]]; then
     {"name":"Work","seconds":1500},{"name":"Break","seconds":300},
     {"name":"Work","seconds":1500},{"name":"Long break","seconds":900}]},
   {"id":"b","index":0,"state":{"kind":"paused","left":252},"steps":[{"name":"Rice","seconds":1080}]}
+]}
+JSON
+    cat >"$HOME/.local/state/redbeansand/notices.json" <<JSON
+{"notices":[
+  {"id":"a","title":"Laundry is done","body":"","at":$((now - 240)),"finishedTimer":"c"},
+  {"id":"b","title":"Work is over","body":"Next: Break (5m)","at":$((now - 2178))},
+  {"id":"c","title":"Water the plants","body":"now · 18:00","at":$((now - 67655))}
 ]}
 JSON
 fi

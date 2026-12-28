@@ -8,7 +8,6 @@ import {
   parseSequence,
   parseTimers,
   pause,
-  pomodoroSteps,
   restart,
   resume,
   secondsLeft,
@@ -105,11 +104,6 @@ test("parseSequence", () => {
   eq(parseSequence(""), null)
 })
 
-test("pomodoro: four work blocks, three short breaks and a long one", () => {
-  eq(pomodoroSteps().map((s) => s.seconds / 60), [25, 5, 25, 5, 25, 5, 25, 15])
-  eq(pomodoroSteps(" Thesis ")[0].name, "Thesis")
-})
-
 test("formatting", () => {
   eq(formatCountdown(0), "00:00")
   eq(formatCountdown(1445), "24:05")
@@ -119,10 +113,10 @@ test("formatting", () => {
   eq(formatLength(90), "1m 30s")
 })
 
-test("notification text, on time and late", () => {
+test("notification text", () => {
   const e = { timerId: "t", ended: WORK, next: BREAK, at: 100 }
-  eq(timerNotification(e, 101, String), { summary: "Work is over", body: "Next: Break (5m)" })
-  eq(timerNotification({ ...e, next: null }, 1000, String), { summary: "Work is done", body: "Ended at 100" })
+  eq(timerNotification(e), { summary: "Work is over", body: "Next: Break (5m)" })
+  eq(timerNotification({ ...e, next: null }), { summary: "Work is done", body: "" })
 })
 
 test("timers round-trip through the file format", () => {

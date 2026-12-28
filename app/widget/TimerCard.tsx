@@ -17,26 +17,14 @@ import {
   formatLength,
   nextStep,
   parseDuration,
-  pomodoroSteps,
   secondsLeft,
   type Step,
   type Timer,
 } from "../lib/timers"
 import { settingsOpen } from "./SettingsPanel"
 import Framed from "./Framed"
-
-function IconButton(props: { icon: any; tooltip: any; onClicked: () => void; visible?: any }) {
-  return (
-    <button
-      class="icon-button"
-      tooltipText={props.tooltip}
-      visible={props.visible ?? true}
-      onClicked={props.onClicked}
-    >
-      <Gtk.Image iconName={props.icon} />
-    </button>
-  )
-}
+import IconButton from "./IconButton"
+import Notices from "./Notices"
 
 /** One timer. Takes an id, so the row survives the timer's changes. */
 function TimerRow({ id }: { id: string }) {
@@ -150,11 +138,6 @@ function NewTimer() {
     clear()
   }
 
-  function pomodoro() {
-    startTimer(pomodoroSteps(name.text))
-    clear()
-  }
-
   return (
     <box class="new-timer" orientation={Gtk.Orientation.VERTICAL} spacing={6}>
       <box orientation={Gtk.Orientation.VERTICAL} visible={planned.as((p) => p.length > 0)}>
@@ -197,13 +180,6 @@ function NewTimer() {
         <button class="timer-button" tooltipText="Queue this step, then add another" onClicked={addStep}>
           <label label="+ Step" />
         </button>
-        <button
-          class="timer-button"
-          tooltipText="4 × 25 min work, 5 min breaks, then 15 min"
-          onClicked={pomodoro}
-        >
-          <label label="Pomodoro" />
-        </button>
         <button class="timer-button primary" hexpand halign={Gtk.Align.END} onClicked={start}>
           <label label="Start" />
         </button>
@@ -243,6 +219,7 @@ export default function TimerCard() {
         </box>
       </Gtk.ScrolledWindow>
       <NewTimer />
+      <Notices />
     </Framed>
   )
 }

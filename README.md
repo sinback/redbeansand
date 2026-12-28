@@ -3,9 +3,8 @@
 A Hyprland ricing project: a gamified productivity app that lives on sinback's desktop.
 Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScript/JSX).
 
-Right now it's a dedicated `redbeansand` Hyprland workspace with the pixel bean hopping on a
-plum backdrop (8 frames at ~12 fps, paused automatically while the workspace is hidden), and a
-calendar card: a month view that marks days with events, and an agenda for the selected day
+Right now it's a dedicated `redbeansand` Hyprland workspace with the pixel bean on a plum
+backdrop, and a calendar card: a month view that marks days with events, and an agenda for the selected day
 plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
 hover it for the last sync time or error), and the gear opens settings, where you can hide
 calendars.
@@ -13,8 +12,9 @@ The top-left clock card shows the time, the date, and "Up next": the current or 
 from your visible calendars. Agenda rows starting within 12 h get an "in 25 min" /
 "now · 20 min left" label, and past events are dimmed.
 Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
-`90s`, `1h30m`, `4:30`), queue several with "+ Step" to make a sequence, or press Pomodoro
-(4 × 25 min work with 5 min breaks, then 15 min). Each step that ends sends a notification.
+`90s`, `1h30m`, `4:30`), or queue several with "+ Step" to make a sequence. Each step that ends
+sends a notification. The card lists redbeansand's notifications until you dismiss them, and the
+bean, which otherwise stands still, hops until every finished timer's notification is dismissed.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -34,7 +34,7 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 |------|------|
 | `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
 | `bean-animation/` | Bean art source (sinback's handoff, `HANDOFF.md`): `bean.py` renderer, `hop.py` hop poses, `build_assets.py` renders the app's frames into `assets/bean/`. |
-| `assets/` | Art. `bean/` holds the hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
+| `assets/` | Art. `bean/` holds the resting bean, hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
@@ -98,8 +98,14 @@ redbeansand's own settings over asking for a Google-side unfollow.
 
 ### Notifications
 
-- `app/lib/notifier.ts` sends desktop notifications (via `notify-send`, so dunst) for VALARMs
-  in khal data: always for the `redbeansand reminders` / `redbeansand (local)` calendars, and
+- Everything goes through `notify()` in `app/lib/notify.ts`. It adds the notification to the list on
+  the timer card, and shows a dunst popup. The list is saved to
+  `~/.local/state/redbeansand/notices.json` (override: `RBS_NOTICES_FILE`; newest 50 kept).
+- Popups wait until the screen is on and unlocked (`hyprctl monitors` and `hyprctl locked`), and say
+  when it happened if that's more than 2 min ago. Sent earlier, they're lost: dunst 1.13.2 crashes
+  if it's showing a popup when the laptop panel comes back on, e.g. on opening the lid.
+- Clicking a popup away also dismisses it on the card. A popup timing out doesn't.
+- `app/lib/notifier.ts` sends the ones for VALARMs in khal data: always for the `redbeansand reminders` / `redbeansand (local)` calendars, and
   for every visible calendar if "Desktop notifications for all visible calendars" is on in
   settings (off by default; the phone already notifies for Google's).
 - Scheduling is wall-clock based (`app/lib/alarms.ts`, unit-tested): each 1 s tick fires
@@ -120,7 +126,11 @@ redbeansand's own settings over asking for a Google-side unfollow.
 - Wall-clock based: a step's end time is stored, so suspend and restarts don't stretch it, and
   the next step starts when the last one ended. Steps that ran out while the app was asleep or
   closed send one notification per timer on return, with the time they ended.
-- A finished timer stays on the card until dismissed or started again.
+- A finished timer stays on the card until dismissed or started again. Either one also dismisses
+  its notification.
+- The bean (`app/widget/Bean.tsx`) hops while a finished timer's notification is undismissed. A step
+  ending mid-sequence doesn't make it hop. The hop is 8 frames at 20 fps, and costs nothing while
+  the workspace is hidden.
 
 ### Settings
 
@@ -167,7 +177,7 @@ RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cal
 bin/redbeansand restart   # back to the real calendars
 ```
 
-Tests cover pure logic (khal output parsing, retry/backoff, settings, timers). Keep I/O and reactive
+Tests cover pure logic (khal output parsing, retry/backoff, settings, timers, notifications). Keep I/O and reactive
 state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
 (file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
 tests never touch your real settings or calendars.

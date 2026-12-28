@@ -1,41 +1,53 @@
 import Gdk from "gi://Gdk?version=4.0"
 import { Gtk } from "ags/gtk4"
+import { onCleanup } from "ags"
+import { timerFinished } from "../lib/notify"
 
 /**
- * The hopping bean: 8 pre-rendered frames (bean-animation/build_assets.py,
- * 6x = 1920x1080, transparent), played at ~12 fps.
+ * The bean. It stands still, and hops while a finished timer's notification
+ * hasn't been dismissed.
  *
- * Driven by a GTK tick callback, which only fires while the widget is being
- * drawn. When the redbeansand workspace is hidden, Hyprland stops sending
- * frame callbacks, so the animation costs nothing in the background.
+ * Frames are pre-rendered (bean-animation/build_assets.py, 6x = 1920x1080,
+ * transparent) and driven by a GTK tick callback, which only fires while the
+ * widget is being drawn. When the redbeansand workspace is hidden, Hyprland
+ * stops sending frame callbacks, so hopping costs nothing in the background.
  */
 
 const FRAME_COUNT = 8
-const FPS = 12
-/** Pause between hops, holding frame 0 (the crouch). 0 = hop continuously, like bean_hop.gif. */
-const REST_MS = 0
+/** The hop was drawn for 12; this is a more excited bean. */
+const FPS = 20
 
-const FRAMES = Array.from({ length: FRAME_COUNT }, (_, i) =>
-  Gdk.Texture.new_from_filename(`${SRC}/../assets/bean/hop_${i}.png`),
-)
-
-function frameAt(elapsedMs: number): number {
-  const hopMs = (FRAME_COUNT * 1000) / FPS
-  const cycle = elapsedMs % (hopMs + REST_MS)
-  return cycle >= hopMs ? 0 : Math.floor(cycle / (1000 / FPS)) % FRAME_COUNT
-}
+const load = (name: string) => Gdk.Texture.new_from_filename(`${SRC}/../assets/bean/${name}.png`)
+const REST = load("rest")
+const HOP = Array.from({ length: FRAME_COUNT }, (_, i) => load(`hop_${i}`))
 
 function animate(pic: Gtk.Picture) {
-  if (!pic.get_settings().gtkEnableAnimations) return // hold frame 0
-  let start = -1
-  let shown = -1
-  pic.add_tick_callback((_widget, clock) => {
-    const t = clock.get_frame_time() / 1000 // µs -> ms
-    if (start < 0) start = t
-    const i = frameAt(t - start)
-    if (i !== shown) pic.set_paintable(FRAMES[(shown = i)])
-    return true // keep ticking
-  })
+  let hopping = false
+
+  function hop() {
+    if (hopping || !timerFinished.peek() || !pic.get_settings().gtkEnableAnimations) return
+    hopping = true
+    let start = -1
+    let shown = -1
+    pic.add_tick_callback((_widget, clock) => {
+      const t = clock.get_frame_time() / 1_000_000 // µs -> s
+      if (start < 0) start = t
+      const i = Math.floor((t - start) * FPS)
+      if (i === shown) return true
+      // Dismissed: land first, then stop.
+      const landed = Math.floor(i / FRAME_COUNT) > Math.floor(shown / FRAME_COUNT)
+      if (landed && !timerFinished.peek()) {
+        hopping = false
+        pic.set_paintable(REST)
+        return false
+      }
+      pic.set_paintable(HOP[(shown = i) % FRAME_COUNT])
+      return true // keep ticking
+    })
+  }
+
+  hop()
+  onCleanup(timerFinished.subscribe(hop))
 }
 
 export default function Bean() {
@@ -43,7 +55,7 @@ export default function Bean() {
     <Gtk.Picture
       class="bean"
       $={animate}
-      paintable={FRAMES[0]}
+      paintable={REST}
       contentFit={Gtk.ContentFit.COVER}
       canShrink
       // Purely decorative: let clicks fall through to whatever's underneath.

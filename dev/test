@@ -17,7 +17,7 @@ run_one() {
     # Isolate tests from the user's real settings and khal config. Bundles
     # unpack into XDG_RUNTIME_DIR under names that can clash, so each gets its own.
     env -u RBS_FREEZE_TIME XDG_RUNTIME_DIR="$dir" \
-        RBS_SETTINGS_FILE="$dir/settings.json" RBS_TIMERS_FILE="$dir/timers.json" RBS_KHAL_CONFIG="$dir/no-khal.conf" \
+        RBS_SETTINGS_FILE="$dir/settings.json" RBS_TIMERS_FILE="$dir/timers.json" RBS_NOTICES_FILE="$dir/notices.json" RBS_KHAL_CONFIG="$dir/no-khal.conf" \
         bash "$dir/test"
 }
 

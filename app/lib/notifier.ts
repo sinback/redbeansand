@@ -1,15 +1,15 @@
-import GLib from "gi://GLib"
 import { createComputed } from "ags"
 import { now } from "./clock"
 import { visibleUpcoming } from "./calendar"
 import { startUnix } from "./khal"
 import { settings } from "./settingsStore"
+import { formatTime } from "./time"
 import { notify } from "./notify"
 import { alarmInstances, dueAlarms, notificationBody, shouldNotify, staleSummary } from "./alarms"
 
 /**
- * Desktop notifications for VALARMs, sent through the notification daemon
- * (dunst) with notify-send.
+ * Notifications for VALARMs, through lib/notify.ts (a dunst popup and the
+ * list on the timer card).
  *
  * Runs on the shared wall-clock tick (lib/clock.ts): each second, alarms whose
  * trigger time fell since the previous tick fire. After a suspend, the first
@@ -34,10 +34,6 @@ const watched = createComputed(() => {
       })),
   )
 })
-
-function formatTime(unix: number): string {
-  return GLib.DateTime.new_from_unix_local(unix)!.format("%H:%M")!
-}
 
 let started = false
 export function startNotifier() {

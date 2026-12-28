@@ -126,19 +126,9 @@ export function advance(t: Timer, now: number): { timer: Timer; events: TimerEve
   return { timer, events }
 }
 
-/** Later than this after a step ended, its notification says so. */
-export const LATE_SECONDS = 120
-
-export function timerNotification(
-  e: TimerEvent,
-  now: number,
-  formatTime: (unix: number) => string,
-): { summary: string; body: string } {
-  const summary = e.next ? `${e.ended.name} is over` : `${e.ended.name} is done`
-  const parts: string[] = []
-  if (e.next) parts.push(`Next: ${e.next.name} (${formatLength(e.next.seconds)})`)
-  if (now - e.at > LATE_SECONDS) parts.push(`Ended at ${formatTime(e.at)}`)
-  return { summary, body: parts.join("\n") }
+export function timerNotification(e: TimerEvent): { summary: string; body: string } {
+  if (!e.next) return { summary: `${e.ended.name} is done`, body: "" }
+  return { summary: `${e.ended.name} is over`, body: `Next: ${e.next.name} (${formatLength(e.next.seconds)})` }
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -191,14 +181,6 @@ export function parseSequence(text: string): Step[] | null {
     steps.push({ name: words.slice(used).join(" "), seconds: parseDuration(words.slice(0, used).join(" "))! })
   }
   return steps.length <= MAX_STEPS ? cleanSteps(steps) : null
-}
-
-/** Four 25-minute work blocks with short breaks, then a long one. */
-export function pomodoroSteps(name = ""): Step[] {
-  const work = { name: name.trim() || "Work", seconds: 25 * 60 }
-  const short = { name: "Break", seconds: 5 * 60 }
-  const long = { name: "Long break", seconds: 15 * 60 }
-  return [work, short, work, short, work, short, work, long]
 }
 
 function isStep(v: any): v is Step {
