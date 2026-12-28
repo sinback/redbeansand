@@ -10,6 +10,8 @@ import { settings } from "../lib/settingsStore"
  */
 export default function Framed(props: {
   class: string
+  /** Extra class on the outer overlay, for placement. */
+  frameClass?: string
   halign: Gtk.Align
   valign: Gtk.Align
   visible?: any
@@ -31,7 +33,7 @@ export default function Framed(props: {
 
   return (
     <Gtk.Overlay
-      class="rbs-frame"
+      class={`rbs-frame ${props.frameClass ?? ""}`}
       $={(overlay) => overlay.set_measure_overlay(content, true)}
       halign={props.halign}
       valign={props.valign}

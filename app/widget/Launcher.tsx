@@ -1,0 +1,187 @@
+/**
+ * The `/` launcher: a prompt overlaid on the home window, which a command
+ * replaces with a terminal running it. One thing open at a time.
+ */
+import GLib from "gi://GLib"
+import Gdk from "gi://Gdk?version=4.0"
+import Pango from "gi://Pango"
+import type Vte from "gi://Vte?version=3.91"
+import { Gtk } from "ags/gtk4"
+import { createComputed, createState, For } from "ags"
+import { findCommand, matchCommands, type Command } from "../lib/commands"
+import { isBlockedKey, terminalColors } from "../lib/terminal"
+import { settings } from "../lib/settingsStore"
+import Framed from "./Framed"
+
+type LauncherState =
+  | { view: "closed" }
+  | { view: "prompt" }
+  | { view: "terminal"; command: Command }
+  /** The command couldn't run, or died: say why instead. */
+  | { view: "message"; command: Command; text: string }
+
+const [launcher, setLauncher] = createState<LauncherState>({ view: "closed" })
+const [query, setQuery] = createState("")
+
+export const launcherOpen = launcher.as((s) => s.view !== "closed")
+export const isLauncherOpen = () => launcher.peek().view !== "closed"
+
+let entry: Gtk.Entry
+let terminalHolder: Gtk.Box
+
+export function openLauncher() {
+  if (isLauncherOpen()) return
+  setLauncher({ view: "prompt" })
+  entry.set_text("/")
+  entry.grab_focus_without_selecting()
+  entry.set_position(-1)
+}
+
+function close() {
+  setLauncher({ view: "closed" })
+  const terminal = terminalHolder.get_first_child()
+  if (terminal) terminalHolder.remove(terminal)
+}
+
+/** Keys for the parts with no terminal: a running program handles its own. */
+export function launcherKey(keyval: number): boolean {
+  const { view } = launcher.peek()
+  if ((view === "prompt" && keyval === Gdk.KEY_Escape) ||
+      (view === "message" && (keyval === Gdk.KEY_Escape || keyval === Gdk.KEY_q))) {
+    close()
+    return true
+  }
+  return false
+}
+
+function rgba(hex: string): Gdk.RGBA {
+  const color = new Gdk.RGBA()
+  color.parse(hex)
+  return color
+}
+
+async function run(command: Command) {
+  setLauncher({ view: "terminal", command })
+  const fail = (text: string) => {
+    close()
+    setLauncher({ view: "message", command, text })
+  }
+  if (!GLib.find_program_in_path(command.argv[0])) return fail(`${command.title} isn't installed.`)
+  // Loaded on first use, so the app still starts without it.
+  let vte: typeof Vte
+  try {
+    vte = (await import("gi://Vte?version=3.91")).default
+  } catch (e) {
+    console.error(`launcher: ${e}`)
+    return fail("The terminal widget (vte4) isn't installed.")
+  }
+
+  const colors = terminalColors(settings.peek().appearance.theme)
+  const terminal = new vte.Terminal({ hexpand: true, vexpand: true, scrollbackLines: 0 })
+  terminal.set_colors(rgba(colors.foreground), rgba(colors.background), colors.palette.map(rgba))
+  terminal.set_clear_background(false)
+  if (colors.font) terminal.set_font(Pango.FontDescription.from_string(colors.font))
+
+  const keys = new Gtk.EventControllerKey({ propagationPhase: Gtk.PropagationPhase.CAPTURE })
+  keys.connect("key-pressed", (_c, keyval, _code, state) => isBlockedKey(keyval, state))
+  terminal.add_controller(keys)
+
+  terminal.connect("child-exited", (_t, status) => {
+    if (status === 0) close()
+    else fail(`${command.title} stopped unexpectedly (wait status ${status}).`)
+  })
+
+  terminalHolder.append(terminal)
+  terminal.spawn_async(
+    vte.PtyFlags.DEFAULT,
+    GLib.get_home_dir(),
+    // PYENV_VERSION: as for khal, pyenv would otherwise pick the Python.
+    ["env", "PYENV_VERSION=system", ...command.argv],
+    null,
+    GLib.SpawnFlags.SEARCH_PATH,
+    null,
+    -1,
+    null,
+    (_t, _pid, error) => {
+      if (error) fail(`Couldn't start ${command.title}: ${error.message}`)
+    },
+  )
+  terminal.grab_focus()
+}
+
+/** Dimmer under the panel. A click closes the prompt, but not a running command. */
+export function LauncherScrim() {
+  return (
+    <box class="scrim" visible={launcherOpen} hexpand vexpand>
+      <Gtk.GestureClick
+        onPressed={() => {
+          if (launcher.peek().view === "prompt") close()
+        }}
+      />
+    </box>
+  )
+}
+
+export function LauncherPrompt() {
+  const matches = query.as((q) => matchCommands(q))
+  return (
+    <Framed
+      class="launcher-prompt"
+      halign={Gtk.Align.CENTER}
+      valign={Gtk.Align.CENTER}
+      visible={launcher.as((s) => s.view === "prompt")}
+    >
+      <Gtk.Entry
+        $={(self) => (entry = self)}
+        onNotifyText={(self) => setQuery(self.text)}
+        onActivate={(self) => {
+          const command = findCommand(self.text)
+          if (command) void run(command)
+        }}
+      />
+      <box orientation={Gtk.Orientation.VERTICAL}>
+        <For each={matches}>
+          {(c: Command) => (
+            <box class="launcher-match" spacing={12}>
+              <label class="name" label={`/${c.name}`} />
+              <label class="hint" label={c.description} hexpand xalign={1} />
+            </box>
+          )}
+        </For>
+      </box>
+      <label class="launcher-none" label="No such command." xalign={0} visible={matches.as((m) => m.length === 0)} />
+    </Framed>
+  )
+}
+
+export function LauncherTerminal() {
+  return (
+    <Framed
+      class="launcher-terminal"
+      frameClass="launcher-terminal-frame"
+      halign={Gtk.Align.FILL}
+      valign={Gtk.Align.FILL}
+      visible={launcher.as((s) => s.view === "terminal")}
+    >
+      <box $={(self) => (terminalHolder = self)} hexpand vexpand />
+    </Framed>
+  )
+}
+
+export function LauncherMessage() {
+  const text = createComputed(() => {
+    const s = launcher()
+    return s.view === "message" ? s.text : ""
+  })
+  return (
+    <Framed
+      class="launcher-prompt"
+      halign={Gtk.Align.CENTER}
+      valign={Gtk.Align.CENTER}
+      visible={launcher.as((s) => s.view === "message")}
+    >
+      <label class="launcher-message" label={text} wrap maxWidthChars={44} />
+      <label class="hint" label="q or Esc to close" />
+    </Framed>
+  )
+}

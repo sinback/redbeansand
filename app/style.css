@@ -428,3 +428,81 @@ button.theme-choice.selected {
   background: @rbs_bean;
   font-weight: 800;
 }
+
+/* --- launcher -------------------------------------------------------------- */
+
+.launcher-prompt,
+.launcher-terminal {
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 2px solid @rbs_ray;
+  background-color: alpha(@rbs_plum, 0.9);
+  box-shadow: 6px 6px 0 alpha(black, 0.35);
+}
+
+.launcher-prompt {
+  min-width: 420px;
+}
+
+overlay.rbs-frame.launcher-terminal-frame {
+  margin: 80px 180px;
+}
+
+.launcher-prompt entry {
+  font-family: monospace;
+  font-size: 18px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 2px solid alpha(@rbs_ray, 0.5);
+  background: alpha(black, 0.3);
+  box-shadow: none;
+  outline: none;
+  color: @rbs_cream;
+  caret-color: @rbs_ray;
+}
+
+.theme-crt .launcher-prompt {
+  font-family: "3270 Nerd Font Mono";
+  color: #ffb641;
+}
+
+.theme-crt .launcher-prompt entry {
+  font-family: "3270 Nerd Font Mono";
+  color: #ffb641;
+  caret-color: #ffb641;
+}
+
+.launcher-match {
+  padding: 4px 2px;
+}
+
+.launcher-match .name {
+  font-family: monospace;
+  font-weight: 800;
+  color: @rbs_ray;
+}
+
+.theme-crt .launcher-match .name {
+  font-family: "3270 Nerd Font Mono";
+}
+
+.launcher-prompt .hint,
+.launcher-none {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.launcher-message {
+  margin-bottom: 8px;
+}
+
+/* The panel behind shows through; see lib/terminal.ts. */
+.launcher-terminal vte-terminal {
+  background: transparent;
+}
+
+/* This arch is much wider than a card's, so its shoulders need more room. */
+.theme-gothic .launcher-terminal {
+  padding: 62px 30px 30px;
+}

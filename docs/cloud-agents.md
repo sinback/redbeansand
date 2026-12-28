@@ -7,6 +7,7 @@ build the app, run the tests and render the real UI with sample events.
 dev/cloud-setup                      # once per machine; about a minute, then a no-op
 dev/test                             # unit tests
 dev/screenshot out.png               # the home window as a PNG; look at it after UI changes
+dev/screenshot out.png --launcher /glances         # or --launcher / for just the prompt
 dev/screenshot out.png --theme crt --settings --time 2026-03-10T23:59:00 --size 1280x700
 . dev/env.sh                         # puts ags, gjs and khal on PATH in your shell
 ```
@@ -36,12 +37,13 @@ if [ -x redbeansand/dev/cloud-setup ]; then redbeansand/dev/cloud-setup; fi
 
 ## How it works
 
-- `dev/cloud-setup` installs Nix and a pinned nixpkgs (GTK, GJS, khal, fonts), then compiles AGS
-  v3 and Astal, which nixpkgs dropped in September 2026. Cloud sessions can't download archives of
+- `dev/cloud-setup` installs Nix and a pinned nixpkgs (GTK, GJS, VTE, khal, fonts), then compiles AGS
+  v3 and Astal, which nixpkgs dropped in September 2026, and Glances from its PyPI release, to match
+  sinback's version. Cloud sessions can't download archives of
   other people's GitHub repos, so those sources come file by file from `raw.githubusercontent.com`.
 - `dev/cloud/sources.sha256` is the list of those files and their checksums. The other pins are at
   the top of `dev/cloud-setup`; the build is `dev/cloud/toolchain.nix`. When Arch updates AGS, GTK
-  or khal on sinback's computer, bump the pins to match.
+  khal or Glances on sinback's computer, bump the pins to match.
 - `dev/screenshot` runs the app on GTK's Broadway backend (no compositor), on a private D-Bus,
   with a temporary home directory, `dev/make-fixture` events and a stopped clock.
 - `RBS_FREEZE_TIME=YYYY-MM-DDTHH:MM:SS` stops the app's clock (`dev/screenshot` turns animations off through GTK's settings). It only works for

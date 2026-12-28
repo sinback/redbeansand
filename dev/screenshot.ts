@@ -9,8 +9,9 @@ import { error, loaded, refresh, reloadCalendars } from "../app/lib/calendar"
 import { loadClockFonts } from "../app/lib/clockFonts"
 import Home, { HOME_WINDOW } from "../app/widget/Home"
 import { openSettings } from "../app/widget/SettingsPanel"
+import { openLauncher } from "../app/widget/Launcher"
 
-const [out, size, showSettings] = system.programArgs
+const [out, size, showSettings, launch] = system.programArgs
 const [width, height] = size.split("x").map(Number)
 
 function sleep(ms: number) {
@@ -61,7 +62,17 @@ async function capture() {
     await sleep(100)
   }
   if (error.peek()) throw new Error(`calendar: ${error.peek()}`)
-  if (showSettings) openSettings()
+  if (showSettings === "1") openSettings()
+  if (launch !== "0") {
+    openLauncher()
+    if (launch !== "/") {
+      // Type the command and press Return, then give the program time to draw.
+      const entry = win.get_focus()!.get_parent() as Gtk.Entry
+      entry.set_text(launch)
+      entry.emit("activate")
+      await sleep(8_000)
+    }
+  }
   await frames(win, 4) // the first lays out the loaded data; the rest let it settle
 
   const [w, h] = [win.get_width(), win.get_height()]

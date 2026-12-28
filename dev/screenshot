@@ -3,21 +3,24 @@
 #
 #   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings]
 #                          [--time YYYY-MM-DDTHH:MM:SS] [--size WxH]
+#                          [--launcher /|/COMMAND]
 #
 # Uses sample events (dev/make-fixture) and a stopped clock, so the same code
-# gives the same picture. Safe to run several at once, and next to the live app.
+# gives the same picture (except a launched command, which shows this machine
+# live). --launcher / shows the prompt; --launcher /glances runs it. Safe to run several at once, and next to the live app.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 . "$ROOT/dev/env.sh"
 
-usage() { sed -n '2,8s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
-out="" theme=gothic settings="" time=2026-03-10T12:47:35 size=1920x1050
+usage() { sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
+out="" theme=gothic settings="" launch="" time=2026-03-10T12:47:35 size=1920x1050
 while (($#)); do
     case "$1" in
         --theme) theme="${2:?}"; shift ;;
         --time) time="${2:?}"; shift ;;
         --size) size="${2:?}"; shift ;;
         --settings) settings=1 ;;
+        --launcher) launch="${2:?}"; shift ;;
         -*) usage ;;
         *) [[ -z "$out" ]] || usage; out="$1" ;;
     esac
@@ -59,7 +62,7 @@ broadway=$!
 for _ in {1..50}; do compgen -G "$T/run/broadway*.socket" >/dev/null && break; sleep 0.1; done
 
 timeout 60 dbus-run-session --config-file "$ROOT/dev/dbus-private.conf" -- \
-    bash "$T/app" "$T/out.png" "$size" "$settings" ||
+    bash "$T/app" "$T/out.png" "$size" "${settings:-0}" "${launch:-0}" ||
     { echo "screenshot failed" >&2; cat "$T/broadway.log" >&2; exit 1; }
 mkdir -p "$(dirname "$out")"
 mv "$T/out.png" "$out"

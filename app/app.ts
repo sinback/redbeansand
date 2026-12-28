@@ -7,6 +7,7 @@ import { startSyncPolling, syncNow } from "./lib/sync"
 import { startClock } from "./lib/clock"
 import { startNotifier } from "./lib/notifier"
 import { loadClockFonts } from "./lib/clockFonts"
+import { isLauncherOpen, openLauncher } from "./widget/Launcher"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -37,7 +38,12 @@ app.start({
       case "settings":
         app.get_window(HOME_WINDOW)?.present()
         if (argv[1] === "close") closeSettings()
+        else if (isLauncherOpen()) return res("busy: the launcher is open")
         else openSettings()
+        return res("ok")
+      case "launcher":
+        app.get_window(HOME_WINDOW)?.present()
+        openLauncher()
         return res("ok")
       case "hide":
         app.get_window(HOME_WINDOW)?.set_visible(false)

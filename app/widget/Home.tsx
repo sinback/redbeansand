@@ -9,6 +9,8 @@ import { settings } from "../lib/settingsStore"
 import Bean from "./Bean"
 import SettingsPanel, { SettingsScrim, closeSettings, openSettings, settingsOpen } from "./SettingsPanel"
 import { createComputed } from "ags"
+import { LauncherMessage, LauncherPrompt, LauncherScrim, LauncherTerminal, isLauncherOpen, launcherKey, launcherOpen, openLauncher } from "./Launcher"
+import { isLauncherKey } from "../lib/terminal"
 import { nowLocal } from "../lib/time"
 import { syncError, syncInfo, syncNow, syncTooltipText, syncing } from "../lib/sync"
 
@@ -50,12 +52,16 @@ export default function Home() {
       }}
     >
       <Gtk.EventControllerKey
-        onKeyPressed={(_c, keyval) => {
+        onKeyPressed={(_c, keyval, _code, state) => {
           if (keyval === Gdk.KEY_Escape && settingsOpen.peek()) {
             closeSettings()
             return true
           }
-          return false
+          if (isLauncherKey(keyval, state) && !settingsOpen.peek() && !isLauncherOpen()) {
+            openLauncher()
+            return true
+          }
+          return launcherKey(keyval)
         }}
       />
       <Gtk.Overlay class={settings.as((s) => `theme-${s.appearance.theme}`)}>
@@ -69,8 +75,8 @@ export default function Home() {
         <Framed
           $type="overlay"
           class="card"
-          // Modal settings: keep keyboard focus and clicks out of the card.
-          sensitive={settingsOpen.as((open) => !open)}
+          // Modal settings and launcher: keep keyboard focus and clicks out of the card.
+          sensitive={createComputed(() => !settingsOpen() && !launcherOpen())}
           halign={Gtk.Align.END}
           valign={Gtk.Align.CENTER}
         >
@@ -101,6 +107,10 @@ export default function Home() {
         <Clock $type="overlay" />
         <SettingsScrim $type="overlay" />
         <SettingsPanel $type="overlay" />
+        <LauncherScrim $type="overlay" />
+        <LauncherPrompt $type="overlay" />
+        <LauncherTerminal $type="overlay" />
+        <LauncherMessage $type="overlay" />
       </Gtk.Overlay>
     </Gtk.Window>
   )

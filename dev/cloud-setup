@@ -8,7 +8,8 @@
 #
 # Cloud sessions can only reach allowlisted hosts and can't download archives of
 # other people's GitHub repos, so this uses nixos.org, raw.githubusercontent.com,
-# registry.npmjs.org and proxy.golang.org only. Every download is pinned.
+# registry.npmjs.org, proxy.golang.org and files.pythonhosted.org only. Every
+# download is pinned.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/cloud"
@@ -20,6 +21,9 @@ NIXPKGS_URL=https://releases.nixos.org/nixos/26.11/nixos-26.11.3765.6aa7b2cef3e5
 NIXPKGS_SHA256=966c0562c134c4fc6748bb3ecd6e79985d234d2383875637d875d1db97ebc99e
 GNIM_URL=https://registry.npmjs.org/gnim/-/gnim-1.9.1.tgz
 GNIM_SHA512=5adb64cf3660d7baab24a1a4f3b1e5135cc7294758a22992aa39ac50bb780ba0cdab725f6123e160d8f052304c1c5a7364c6f25151e0a534d6e8821e8667bdb5
+# The version on sinback's computer; the pinned nixpkgs is behind.
+GLANCES_URL=https://files.pythonhosted.org/packages/c1/3d/47745385bf76221864d394d871eaf381a53d6f7c8f08f670a28896890af3/glances-5.0.1.tar.gz
+GLANCES_SHA256=c6eeb2efc41a4dc3de06ab7c684c6740b2069c3dcb8ddd3216055545c1b669b1
 
 [[ "$(uname -m)" == x86_64 ]] || { echo "cloud-setup: only x86_64 is supported" >&2; exit 1; }
 
@@ -82,9 +86,14 @@ get_gnim() {
     tar -xzf "$work/gnim.tgz" -C "$work"
 }
 
+get_glances() {
+    fetch "$GLANCES_URL" -o "$src/glances.tar.gz"
+    echo "$GLANCES_SHA256  $src/glances.tar.gz" | sha256sum -c --quiet
+}
+
 say "downloading"
 pids=()
-for job in get_nix get_nixpkgs get_sources get_gnim; do
+for job in get_nix get_nixpkgs get_sources get_gnim get_glances; do
     (set -e; "$job") & pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid" || { echo "cloud-setup: a download failed" >&2; exit 1; }; done
@@ -120,7 +129,7 @@ nix-build "$HERE/toolchain.nix" --arg nixpkgs "$src/nixpkgs" --arg sources "$src
 ln -sfn toolchain/env.sh "$PREFIX/env.sh"
 
 # shellcheck source=/dev/null
-(. "$PREFIX/env.sh" && ags --version && gjs --version && khal --version)
+(. "$PREFIX/env.sh" && ags --version && gjs --version && khal --version && glances --version)
 rm -rf "$src"
 echo "$stamp" >"$PREFIX/stamp"
 say "done"

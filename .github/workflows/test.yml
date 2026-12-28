@@ -24,6 +24,8 @@ jobs:
             dev/screenshot "shots/$theme.png" --theme "$theme" & pids+=($!)
           done
           dev/screenshot shots/settings.png --settings & pids+=($!)
+          dev/screenshot shots/launcher.png --launcher / & pids+=($!)
+          dev/screenshot shots/glances.png --launcher /glances & pids+=($!)
           for pid in "${pids[@]}"; do wait "$pid"; done
       - uses: actions/upload-artifact@v4
         if: always()

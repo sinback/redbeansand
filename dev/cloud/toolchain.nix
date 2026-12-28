@@ -45,8 +45,15 @@ let
     '';
   };
 
+  # Built from the PyPI sdist dev/cloud-setup downloads. Its tests aren't ours to run.
+  glances = pkgs.glances.overridePythonAttrs {
+    version = "5.0.1";
+    src = sources + "/glances.tar.gz";
+    doCheck = false;
+  };
+
   typelibs = with pkgs; [
-    astalIo astal4 gtk4 gtk4-layer-shell glib gobject-introspection-unwrapped
+    astalIo astal4 vte-gtk4 gtk4 gtk4-layer-shell glib gobject-introspection-unwrapped
     pango gdk-pixbuf graphene harfbuzz
   ];
   fonts = pkgs.makeFontsConf {
@@ -54,7 +61,7 @@ let
   };
   tools = pkgs.buildEnv {
     name = "redbeansand-tools";
-    paths = [ ags pkgs.gjs pkgs.khal pkgs.dbus pkgs.gtk4 pkgs.libnotify ];
+    paths = [ ags pkgs.gjs pkgs.khal pkgs.dbus pkgs.gtk4 pkgs.libnotify glances ];
     pathsToLink = [ "/bin" ];
   };
 in

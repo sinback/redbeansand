@@ -16,6 +16,11 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
+**Launcher:** with redbeansand focused, press `/` for a command prompt. `/glances` (or `/top`)
+runs [Glances](https://github.com/nicolargo/glances) in the same panel: processes, CPU, memory and
+network. `q` quits it and closes the panel; Esc, Ctrl+C and clicking outside don't. Esc or clicking
+outside does close the prompt.
+
 **Styles:** settings has a picker for Classic, Gothic (pointed arch and stars; the default) and
 CRT (tube bezel and scanlines). It restyles the card frames, and the clock's digits are the only
 type that changes. Frames are drawn in `app/lib/frames.ts`; `app/widget/Framed.tsx` puts one
@@ -24,6 +29,11 @@ behind any card. The gothic digits are [Pirata One](https://fonts.google.com/spe
 
 Earlier clock face drafts (including digital watch and analog) are parked in
 `app/lib/clockFaces.ts`, unused by the app; `dev/render-clocks OUT.png` draws them.
+
+## Dependencies
+
+On Arch, besides AGS, khal and vdirsyncer, the launcher needs `glances` and `vte4` (the GTK4 build
+of VTE). Without them the app still runs, and the panel says what's missing.
 
 ## Layout
 
@@ -117,10 +127,19 @@ redbeansand's own settings over asking for a Google-side unfollow.
 - The settings "dialog" is an overlay inside the home window, not a separate window, so Hyprland
   doesn't tile it. A scrim makes it modal; Esc or clicking outside closes it.
 
+### Launcher
+
+- Commands live in `app/lib/commands.ts` (pure, tested). Add an entry with the program's `argv`
+  to get a new `/` command; `app/widget/Launcher.tsx` runs it in a VTE terminal.
+- Only one thing is open at a time: `/` does nothing while settings or a command is open.
+- Terminal colors and the keys kept from the program are in `app/lib/terminal.ts`. Glances'
+  terminal UI draws with the terminal's 16 colors, so the palette is set on the terminal.
+- A command keeps running if the window is hidden or you leave the workspace, until `q`.
+
 ### Requests
 
 `ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `sync` (same
-as the ⟳ button), `settings`, `settings close`.
+as the ⟳ button), `settings`, `settings close`, `launcher` (same as `/`).
 
 ### Changes in `~/dotfiles`
 
@@ -136,7 +155,7 @@ as the ⟳ button), `settings`, `settings close`.
 
 ```bash
 dev/test                  # unit tests (dev/test settings  runs just settings.test.ts)
-dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size)
+dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --launcher, --time, --size)
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector
