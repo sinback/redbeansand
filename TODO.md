@@ -5,9 +5,6 @@ Ideas that are still being designed. Work that's ready to build is in
 
 ## Calendar
 
-- **Day marks** lose meaning on a busy calendar (nearly every day is marked). Consider marking by
-  calendar, by event count, or only for chosen calendars. There's more to it than picking
-  calendars: most multi-day events shouldn't mark, but an anniversary entered as two days should.
 - **Absolute-time alarms** don't fire: khal only reports start-relative VALARM triggers.
 
 ## Gamification/Plot
