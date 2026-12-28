@@ -12,6 +12,9 @@ calendars.
 The top-left clock card shows the time, the date, and "Up next": the current or next timed event
 from your visible calendars. Agenda rows starting within 12 h get an "in 25 min" /
 "now · 20 min left" label, and past events are dimmed.
+Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
+`90s`, `1h30m`, `4:30`), queue several with "+ Step" to make a sequence, or press Pomodoro
+(4 × 25 min work with 5 min breaks, then 15 min). Each step that ends sends a notification.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -107,6 +110,18 @@ redbeansand's own settings over asking for a Google-side unfollow.
 - Covers events from yesterday to a week ahead (the `upcoming` range in `lib/calendar.ts`).
   khal only reports start-relative triggers.
 
+### Timers
+
+- `app/lib/timers.ts` is the pure model (steps, pause/skip, parsing, unit-tested);
+  `app/lib/timerStore.ts` is the live state. Widgets that want a timer call
+  `startTimer([{ name, seconds }, ...])` from the store, the same path the card uses.
+- Timers are local app state, never calendar events. They're saved on every change to
+  `~/.local/state/redbeansand/timers.json` (override: `RBS_TIMERS_FILE`).
+- Wall-clock based: a step's end time is stored, so suspend and restarts don't stretch it, and
+  the next step starts when the last one ended. Steps that ran out while the app was asleep or
+  closed send one notification per timer on return, with the time they ended.
+- A finished timer stays on the card until dismissed or started again.
+
 ### Settings
 
 - Stored in `~/.config/redbeansand/settings.json` (override: `RBS_SETTINGS_FILE`), saved on
@@ -120,7 +135,8 @@ redbeansand's own settings over asking for a Google-side unfollow.
 ### Requests
 
 `ags request -i redbeansand <cmd>`: `show`, `hide`, `refresh` (re-read calendars), `sync` (same
-as the ⟳ button), `settings`, `settings close`.
+as the ⟳ button), `settings`, `settings close`, `timer <length> [name], ...`
+(e.g. `ags request -i redbeansand timer 25m Work, 5m Break`).
 
 ### Changes in `~/dotfiles`
 
@@ -136,7 +152,7 @@ as the ⟳ button), `settings`, `settings close`.
 
 ```bash
 dev/test                  # unit tests (dev/test settings  runs just settings.test.ts)
-dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size)
+dev/screenshot out.png    # render the app without touching the running one (--theme, --settings, --time, --size, --no-timers)
 bin/redbeansand restart   # pick up code changes
 bin/redbeansand log       # follow stdout/stderr (~/.local/state/redbeansand/ags.log)
 ags inspect -i redbeansand  # GTK inspector
@@ -151,7 +167,7 @@ RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cal
 bin/redbeansand restart   # back to the real calendars
 ```
 
-Tests cover pure logic (khal output parsing, retry/backoff, settings). Keep I/O and reactive
+Tests cover pure logic (khal output parsing, retry/backoff, settings, timers). Keep I/O and reactive
 state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
 (file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
 tests never touch your real settings or calendars.

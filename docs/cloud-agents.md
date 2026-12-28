@@ -7,7 +7,7 @@ build the app, run the tests and render the real UI with sample events.
 dev/cloud-setup                      # once per machine; about a minute, then a no-op
 dev/test                             # unit tests
 dev/screenshot out.png               # the home window as a PNG; look at it after UI changes
-dev/screenshot out.png --theme crt --settings --time 2026-03-10T23:59:00 --size 1280x700
+dev/screenshot out.png --theme crt --settings --no-timers --time 2026-03-10T23:59:00 --size 1280x700
 . dev/env.sh                         # puts ags, gjs and khal on PATH in your shell
 ```
 

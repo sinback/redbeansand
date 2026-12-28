@@ -337,6 +337,114 @@ button.sync-button.sync-error {
   opacity: 0.7;
 }
 
+/* --- timers ---------------------------------------------------------------- */
+
+/* The clock and timer cards stack, so they share one margin between them. */
+.left-column > overlay:last-child {
+  margin-top: 0;
+}
+
+.timer-card {
+  padding: 16px 24px 18px;
+  min-width: 260px;
+  border-radius: 12px;
+  border: 2px solid @rbs_ray;
+  background-color: alpha(@rbs_plum, 0.88);
+  box-shadow: 6px 6px 0 alpha(black, 0.35);
+}
+
+.timer-card .card-heading {
+  font-size: 12px;
+  font-weight: 800;
+  color: @rbs_ray;
+}
+
+.timer-list {
+  margin-bottom: 4px;
+}
+
+.timer {
+  padding: 6px 0;
+  border-bottom: 1px solid alpha(@rbs_ray, 0.2);
+}
+
+.timer .timer-name {
+  font-size: 14px;
+}
+
+.timer .timer-progress,
+.timer .timer-detail {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.timer .digits {
+  font-size: 34px;
+  font-weight: 800;
+  font-feature-settings: "tnum";
+}
+
+.timer.paused .digits {
+  opacity: 0.45;
+}
+
+.timer.done .digits,
+.timer.done .timer-detail {
+  color: @rbs_ray;
+  opacity: 1;
+}
+
+.new-timer {
+  margin-top: 8px;
+}
+
+.planned-step {
+  font-size: 12px;
+}
+
+.timer-card entry {
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid alpha(@rbs_ray, 0.4);
+  background: alpha(black, 0.25);
+  box-shadow: none;
+  color: @rbs_cream;
+  font-size: 13px;
+}
+
+.timer-card entry:focus-within {
+  border-color: @rbs_ray;
+  outline: none;
+}
+
+button.timer-button {
+  padding: 3px 10px;
+  min-height: 0;
+  border-radius: 8px;
+  border: 2px solid alpha(@rbs_ray, 0.3);
+  background: transparent;
+  box-shadow: none;
+  color: @rbs_cream;
+  font-size: 12px;
+}
+
+button.timer-button:hover {
+  background: alpha(@rbs_ray, 0.2);
+}
+
+button.timer-button.primary {
+  padding: 3px 16px;
+  border-color: @rbs_ray;
+  background: alpha(@rbs_ray, 0.15);
+  font-weight: 800;
+}
+
+.timer-problem {
+  font-size: 11px;
+  color: #ffb4ab;
+}
+
 /* --- relative labels on agenda rows ----------------------------------------- */
 
 .event .relative {
@@ -380,7 +488,15 @@ overlay.rbs-frame {
   padding: 28px 30px 30px;
 }
 
-/* Only the clock changes typeface. */
+.theme-gothic .timer-card {
+  padding: 42px 30px 26px;
+}
+
+.theme-crt .timer-card {
+  padding: 26px 30px 28px;
+}
+
+/* Only the clock and countdowns change typeface. */
 .theme-gothic .clock-card .time label {
   font-family: "Pirata One";
   font-size: 76px;
@@ -398,6 +514,20 @@ overlay.rbs-frame {
 
 .theme-crt .clock-card .prompt {
   margin-bottom: 6px;
+}
+
+.theme-gothic .timer .digits {
+  font-family: "Pirata One";
+  font-size: 42px;
+  font-weight: normal;
+  text-shadow: 2px 2px #a32d21;
+}
+
+.theme-crt .timer .digits {
+  font-family: "3270 Nerd Font Mono";
+  font-weight: normal;
+  color: #ffb641;
+  text-shadow: 0 0 6px alpha(#ffb641, 0.7);
 }
 
 .clock-card .beads {

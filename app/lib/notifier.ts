@@ -1,10 +1,10 @@
 import GLib from "gi://GLib"
 import { createComputed } from "ags"
-import { execAsync } from "ags/process"
 import { now } from "./clock"
 import { visibleUpcoming } from "./calendar"
 import { startUnix } from "./khal"
 import { settings } from "./settingsStore"
+import { notify } from "./notify"
 import { alarmInstances, dueAlarms, notificationBody, shouldNotify, staleSummary } from "./alarms"
 
 /**
@@ -17,8 +17,6 @@ import { alarmInstances, dueAlarms, notificationBody, shouldNotify, staleSummary
  * (see lib/alarms.ts for "missed" and summary rules). Alarms that came due
  * while the app wasn't running don't fire on startup.
  */
-
-const ICON = `${SRC}/../assets/waybar-icon-44.png`
 
 /** Alarms to watch: visible upcoming events in calendars that should notify. */
 const watched = createComputed(() => {
@@ -41,12 +39,6 @@ function formatTime(unix: number): string {
   return GLib.DateTime.new_from_unix_local(unix)!.format("%H:%M")!
 }
 
-function send(summary: string, body: string) {
-  execAsync(["notify-send", "-a", "redbeansand", "-i", ICON, summary, body]).catch((e) =>
-    console.error(`notify-send failed: ${e}`),
-  )
-}
-
 let started = false
 export function startNotifier() {
   if (started) return
@@ -57,11 +49,11 @@ export function startNotifier() {
     const plan = dueAlarms(watched.peek(), lastCheck, t)
     lastCheck = t
     for (const { alarm, missed } of plan.fire) {
-      send(alarm.title, notificationBody(alarm, t, missed, formatTime))
+      notify(alarm.title, notificationBody(alarm, t, missed, formatTime))
     }
     if (plan.stale.length) {
       const { summary, body } = staleSummary(plan.stale)
-      send(summary, body)
+      notify(summary, body)
     }
   })
 }

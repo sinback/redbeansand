@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # Render the real app to a PNG, without a desktop, Google or your settings:
 #
-#   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings]
+#   dev/screenshot OUT.png [--theme classic|gothic|crt] [--settings] [--no-timers]
 #                          [--time YYYY-MM-DDTHH:MM:SS] [--size WxH]
 #
-# Uses sample events (dev/make-fixture) and a stopped clock, so the same code
-# gives the same picture. Safe to run several at once, and next to the live app.
+# Uses sample events (dev/make-fixture), sample timers and a stopped clock, so
+# the same code gives the same picture. Safe to run several at once, and next to the live app.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 . "$ROOT/dev/env.sh"
 
 usage() { sed -n '2,8s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
-out="" theme=gothic settings="" time=2026-03-10T12:47:35 size=1920x1050
+out="" theme=gothic settings="" timers=1 time=2026-03-10T12:47:35 size=1920x1050
 while (($#)); do
     case "$1" in
         --theme) theme="${2:?}"; shift ;;
         --time) time="${2:?}"; shift ;;
         --size) size="${2:?}"; shift ;;
         --settings) settings=1 ;;
+        --no-timers) timers="" ;;
         -*) usage ;;
         *) [[ -z "$out" ]] || usage; out="$1" ;;
     esac
@@ -33,13 +34,25 @@ mkdir -p -m 0700 "$T/run" "$T/home/.config/gtk-4.0"
 
 # A clean session: nothing from the caller's desktop, theme or settings.
 unset RBS_SETTINGS_FILE WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS \
-    XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+    RBS_TIMERS_FILE XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" TZ=America/New_York LC_ALL=C.UTF-8
 export RBS_FREEZE_TIME="$time"
 export RBS_KHAL_CONFIG="$T/fixture/khal.conf" RBS_CALENDAR_DIR="$T/fixture/cals"
 export GDK_BACKEND=broadway BROADWAY_DISPLAY=:0 GTK_THEME=Default:dark GSK_RENDERER=cairo GSETTINGS_BACKEND=memory
 mkdir -p "$HOME/.config/redbeansand"
 printf '{"appearance":{"theme":"%s"}}' "$theme" >"$HOME/.config/redbeansand/settings.json"
+if [[ -n "$timers" ]]; then
+    now="$(date -d "$time" +%s)"
+    mkdir -p "$HOME/.local/state/redbeansand"
+    cat >"$HOME/.local/state/redbeansand/timers.json" <<JSON
+{"timers":[
+  {"id":"a","index":2,"state":{"kind":"running","endsAt":$((now + 1122))},"steps":[
+    {"name":"Work","seconds":1500},{"name":"Break","seconds":300},
+    {"name":"Work","seconds":1500},{"name":"Long break","seconds":900}]},
+  {"id":"b","index":0,"state":{"kind":"paused","left":252},"steps":[{"name":"Rice","seconds":1080}]}
+]}
+JSON
+fi
 cat >"$HOME/.config/gtk-4.0/settings.ini" <<INI
 [Settings]
 gtk-font-name=Adwaita Sans 11
