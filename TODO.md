@@ -3,10 +3,6 @@
 Ideas that are still being designed. Work that's ready to build is in
 [GitHub Issues](https://github.com/sinback/redbeansand/issues).
 
-## Calendar
-
-- **Absolute-time alarms** don't fire: khal only reports start-relative VALARM triggers.
-
 ## Gamification/Plot
 
 sinback is still ideating on this facet of the application in the shower. The goal is to make the
