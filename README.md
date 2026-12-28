@@ -34,7 +34,7 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 |------|------|
 | `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
 | `bean-animation/` | Bean art source (sinback's handoff, `HANDOFF.md`): `bean.py` renderer, `hop.py` hop poses, `build_assets.py` renders the app's frames into `assets/bean/`. |
-| `assets/` | Art. `bean/` holds the resting bean, hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
+| `assets/` | Art. `bean/` holds the resting bean, hop and boing frames, and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
@@ -130,7 +130,7 @@ redbeansand's own settings over asking for a Google-side unfollow.
   its notification.
 - The bean (`app/widget/Bean.tsx`) hops while a finished timer's notification is undismissed. A step
   ending mid-sequence doesn't make it hop. The hop is 8 frames at 20 fps, and costs nothing while
-  the workspace is hidden.
+  the workspace is hidden. After the last one the bean wobbles to a stop (the `boing_*.png` frames).
 
 ### Settings
 
