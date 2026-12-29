@@ -36,3 +36,30 @@ There's no Hyprland, Google account or `~/dotfiles` there, and you don't need th
 - Art and visual design need sinback's eye: show them a preview before calling it finished.
 - The GitHub repo is public. Keep credentials, calendar contents and other personal data out of commits and issues.
 - Several agents may share this checkout. Leave changes you didn't make alone, and commit only your own files.
+
+## Git workflow guidelines:
+Each git commit should encapsulate a specific, atomic change.
+
+Apply Torvalds' "rebase in private, merge in public" guidelines. For us, that means you should rebase commits on your working branches to keep git history pure; only main needs to keep linear history.
+
+If you're a local agent and notice diff outside of what you've written, mention it to sinback but keep working in the same repository. If you need to clarify behavior independent of changes you haven't written, you may do a private checkout of the project to investigate, but if you're a local agent doing this, use cloud-agent guidelines (the most important being: don't hijack sinback's compositor.)
+
+## Pull Request & Commit Guidelines
+
+Your goal is to produce **small, atomic PRs** that a human can review in under 15 minutes with low cognitive load. Every PR must represent a single, self-contained logical change. It's not required that a PR contain only one commit, but it can be a good sign.
+
+### 1. Strict Scope Boundaries
+* **One logical concern per PR:** Never mix bug fixes, new features, dependency updates, and formatting changes in the same PR. If you fix a bug while working on a new feature, simply open a PR for the bug separately from your feature work. You may stack PRs to indicate dependencies.
+* **Isolate refactors:** If a feature requires refactoring existing code first, stop and submit the pure refactoring (no behavior change) as a separate prerequisite PR.
+* **No drive-by cleanups:** Do not rename variables, reorder imports, or fix unrelated lint/style issues outside the exact lines required for your task.
+* **Size target:** Aim for **under 400 lines of meaningful diff** (excluding lockfiles, snapshots, and generated code). If a plan exceeds ~500 lines, pause and propose how to split it into stacked or sequential PRs before writing code.
+* **Red diff, best diff:** Deleting obsolte code is a core part of completing tasks, not an optional cleanup. Replace, don't accumulate.
+
+### 2. Diff Hygiene & Structure
+* **Tests accompany behavior:** Every behavior change must include unit or integration tests in the same PR—never in a follow-up PR.
+* **Separate mechanical changes:** If you must move/rename files or apply a codemod across many files, put that in its own commit with zero logic edits so Git rename detection stays clean. Mass renames (such as renames for multiple files of generated code or for project directories) should get their own PR; renames of one or two files can be folded into already-planned PRs if the rename is tied in to the logic of the change.
+
+### 3. Reviewer-First PR Descriptions
+* **The "Why" & "What" (2–3 sentences max):** State the problem being solved and the core approach at a high level.
+* **Intentional Omissions / Follow-ups:** Briefly note anything deliberately left out of scope (e.g., *"UI wiring will follow in the next PR"*).
+* **Verification:** List the exact commands run or manual steps taken to prove the change works.
