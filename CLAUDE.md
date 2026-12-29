@@ -14,7 +14,7 @@ The long-term trajectory of this project is to develop a gamified productivity a
 
 ## Where things stand
 
-- **Working:** the redbeansand workspace with its waybar button, the animated bean, clock and calendar cards, one-way Google Calendar sync, desktop notifications for event alarms, selectable card styles, and a timer card.
+- **Working:** the redbeansand workspace with its waybar button, the animated bean, clock and calendar cards, one-way Google Calendar sync, desktop notifications for event alarms, selectable card styles, and a timer card with sequences.
 - **Calendar, still to do:** adding reminders from the app (storage and two-way sync for redbeansand's own reminders calendar already work), then creating events in Google Calendar. Every other Google calendar stays read-only for now.
 - **Notifications** go through dunst. Whether to build our own is undecided.
 - **Later:** stopwatches, TODOs, quests, and cooking (recipes tied into timers, pantry info). Recipes will use CookCLI; see `docs/recipes-research.md`. Pantry tools are on hold while sinback looks into them.

@@ -12,6 +12,7 @@ import {
   restart,
   resume,
   serializeTimers,
+  skip,
   timerNotification,
   type Step,
   type Timer,
@@ -58,6 +59,7 @@ export function startTimer(steps: Step[]): string | null {
 
 export const pauseTimer = (id: string) => change(id, pause)
 export const resumeTimer = (id: string) => change(id, resume)
+export const skipStep = (id: string) => change(id, skip)
 export const restartTimer = (id: string) => change(id, restart)
 
 /** Cancel a timer, or dismiss a finished one. */

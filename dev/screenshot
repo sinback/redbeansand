@@ -44,7 +44,9 @@ now="$(date -d "$time" +%s)"
 mkdir -p "$HOME/.local/state/redbeansand"
 cat >"$HOME/.local/state/redbeansand/timers.json" <<JSON
 {"timers":[
-  {"id":"a","index":0,"state":{"kind":"running","endsAt":$((now + 1122))},"steps":[{"name":"Work","seconds":1500}]},
+  {"id":"a","index":2,"state":{"kind":"running","endsAt":$((now + 1122))},"steps":[
+    {"name":"Work","seconds":1500},{"name":"Break","seconds":300},
+    {"name":"Work","seconds":1500},{"name":"Long break","seconds":900}]},
   {"id":"b","index":0,"state":{"kind":"paused","left":252},"steps":[{"name":"Rice","seconds":1080}]}
 ]}
 JSON
