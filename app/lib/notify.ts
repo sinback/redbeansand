@@ -32,6 +32,9 @@ function load(): Notice[] {
 /** Newest first. */
 export const [notices, setNoticesState] = createState<Notice[]>(load())
 
+/** A timer finished and its notification hasn't been dismissed. */
+export const timerFinished = notices.as((ns) => ns.some((n) => n.finishedTimer !== undefined))
+
 function commit(next: Notice[]) {
   setNoticesState(next)
   writeText(NOTICES_FILE, "notices", serializeNotices(next))

@@ -14,7 +14,7 @@ export interface Notice {
   body: string
   /** When the thing it's about happened, unix seconds. */
   at: number
-  /** Set when a timer finished: its id. */
+  /** Set when a timer finished: its id. The bean hops until these are dismissed. */
   finishedTimer?: string
 }
 
