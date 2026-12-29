@@ -491,7 +491,7 @@ button.notices-clear:hover {
   font-feature-settings: "tnum";
 }
 
-/* A finished timer. */
+/* A finished timer: what the bean is hopping about. */
 .notice.finished .notice-title,
 .notice.finished .notice-time {
   color: @rbs_ray;

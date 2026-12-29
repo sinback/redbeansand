@@ -3,9 +3,8 @@
 A Hyprland ricing project: a gamified productivity app that lives on sinback's desktop.
 Built with [AGS v3](https://aylur.github.io/ags/) (Astal + Gnim, GTK4, TypeScript/JSX).
 
-Right now it's a dedicated `redbeansand` Hyprland workspace with the pixel bean hopping on a
-plum backdrop (8 frames at ~12 fps, paused automatically while the workspace is hidden), and a
-calendar card: a month view that marks days with events, and an agenda for the selected day
+Right now it's a dedicated `redbeansand` Hyprland workspace with the pixel bean on a plum
+backdrop, and a calendar card: a month view that marks days with events, and an agenda for the selected day
 plus the next six. At the card's top right, ⟳ syncs with Google now (it spins while syncing;
 hover it for the last sync time or error), and the gear opens settings, where you can hide
 calendars.
@@ -15,7 +14,8 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 
 Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
 `90s`, `1h30m`, `4:30`), or queue several with "+ Step" to make a sequence. Each step that ends
-sends a notification. The card lists redbeansand's notifications until you dismiss them.
+sends a notification. The card lists redbeansand's notifications until you dismiss them, and the
+bean, which otherwise stands still, hops until every finished timer's notification is dismissed.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -35,7 +35,7 @@ Earlier clock face drafts (including digital watch and analog) are parked in
 |------|------|
 | `app/` | The AGS project. Entry point `app/app.ts`; widgets in `app/widget/`; data in `app/lib/`; styles in `app/style.css`. |
 | `bean-animation/` | Bean art source (sinback's handoff, `HANDOFF.md`): `bean.py` renderer, `hop.py` hop poses, `build_assets.py` renders the app's frames into `assets/bean/`. |
-| `assets/` | Art. `bean/` holds the hop frames and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
+| `assets/` | Art. `bean/` holds the resting bean, hop and boing frames, and plum backdrop the app shows (6x, regenerate with `python bean-animation/build_assets.py` using the pyenv Python, which has Pillow). `wallpaper-plum.png` is the workspace backdrop; `bean-native.png` is the bean cropped at native pixel scale (1/6 of the wallpaper); `waybar-icon-*.png` are the bar icons. |
 | `bin/redbeansand` | Launcher: `open` (default), `start`, `restart`, `quit`, `log`. |
 | `bin/redbeansand-waybar` | Waybar custom module: watches Hyprland's event socket and marks the icon `active` while the workspace is focused. |
 | `app/tests/` | Unit tests (`*.test.ts`) and a tiny harness. Run them with `dev/test`. |
@@ -132,6 +132,9 @@ redbeansand's own settings over asking for a Google-side unfollow.
   closed send one notification per timer on return, with the time they ended.
 - A finished timer stays on the card until dismissed or started again. Either one also dismisses
   its notification.
+- The bean (`app/widget/Bean.tsx`) hops while a finished timer's notification is undismissed. A step
+  ending mid-sequence doesn't make it hop. The hop is 8 frames at 20 fps, and costs nothing while
+  the workspace is hidden. After the last one the bean wobbles to a stop (the `boing_*.png` frames).
 
 ### Settings
 
