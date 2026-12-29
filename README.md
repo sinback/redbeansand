@@ -96,10 +96,15 @@ redbeansand's own settings over asking for a Google-side unfollow.
 
 ### Notifications
 
-- `app/lib/notifier.ts` sends desktop notifications (via `notify-send`, so dunst) for VALARMs
-  in khal data: always for the `redbeansand reminders` / `redbeansand (local)` calendars, and
-  for every visible calendar if "Desktop notifications for all visible calendars" is on in
-  settings (off by default; the phone already notifies for Google's).
+- Everything goes through `notify()` in `app/lib/notify.ts`, which shows a dunst popup (via
+  `notify-send`). Popups wait until the screen is on and unlocked (`hyprctl monitors` and
+  `hyprctl locked`), and say when it happened if that's more than 2 min ago. Sent earlier,
+  they're lost: dunst 1.13.2 crashes if it's showing a popup when the laptop panel comes back
+  on, e.g. on opening the lid.
+- `app/lib/notifier.ts` sends desktop notifications for VALARMs in khal data: always for the
+  `redbeansand reminders` / `redbeansand (local)` calendars, and for every visible calendar if
+  "Desktop notifications for all visible calendars" is on in settings (off by default; the phone
+  already notifies for Google's).
 - Scheduling is wall-clock based (`app/lib/alarms.ts`, unit-tested): each 1 s tick fires
   alarms whose trigger fell since the last tick. After a suspend, alarms that came due fire on
   wake, marked "missed" if more than 2 min late; ones more than 6 h late are folded into one
