@@ -14,8 +14,9 @@ import { formatTime, unixNow } from "./time"
 
 const ICON = `${SRC}/../assets/waybar-icon-44.png`
 
-export function notify(title: string, body: string) {
-  showPopup(title, body, unixNow()).catch((e) => console.error(`notification popup failed: ${e}`))
+/** `at` is when the thing it's about happened, unix seconds. Defaults to now. */
+export function notify(title: string, body: string, about: { at?: number } = {}) {
+  showPopup(title, body, about.at ?? unixNow()).catch((e) => console.error(`notification popup failed: ${e}`))
 }
 
 async function checkScreen() {

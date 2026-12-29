@@ -7,6 +7,7 @@ import { startSyncPolling, syncNow } from "./lib/sync"
 import { startClock } from "./lib/clock"
 import { startNotifier } from "./lib/notifier"
 import { loadClockFonts } from "./lib/clockFonts"
+import { startTimers } from "./lib/timerStore"
 
 app.start({
   // Also determines the Wayland app id / Hyprland window class: io.Astal.redbeansand
@@ -18,6 +19,7 @@ app.start({
     startWatching()
     startSyncPolling()
     startNotifier()
+    startTimers()
     Home()
   },
   // `ags request -i redbeansand <cmd>` lands here (used by bin/redbeansand).

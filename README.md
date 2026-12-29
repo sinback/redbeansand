@@ -13,6 +13,9 @@ The top-left clock card shows the time, the date, and "Up next": the current or 
 from your visible calendars. Agenda rows starting within 12 h get an "in 25 min" /
 "now · 20 min left" label, and past events are dimmed.
 
+Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
+`90s`, `1h30m`, `4:30`). A timer that ends sends a notification.
+
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
 
@@ -113,6 +116,17 @@ redbeansand's own settings over asking for a Google-side unfollow.
 - Covers events from yesterday to a week ahead (the `upcoming` range in `lib/calendar.ts`).
   khal only reports start-relative triggers.
 
+### Timers
+
+- `app/lib/timers.ts` is the pure model (state changes, parsing, unit-tested);
+  `app/lib/timerStore.ts` is the live state. Widgets that want a timer call
+  `startTimer([{ name, seconds }, ...])` from the store, the same path the card uses.
+- Timers are local app state, never calendar events. They're saved on every change to
+  `~/.local/state/redbeansand/timers.json` (override: `RBS_TIMERS_FILE`).
+- Wall-clock based: the end time is stored, so suspend and restarts don't stretch a timer. One
+  that ran out while the app was asleep or closed notifies on return, with the time it ended.
+- A finished timer stays on the card until dismissed or started again.
+
 ### Settings
 
 - Stored in `~/.config/redbeansand/settings.json` (override: `RBS_SETTINGS_FILE`), saved on
@@ -157,7 +171,7 @@ RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cal
 bin/redbeansand restart   # back to the real calendars
 ```
 
-Tests cover pure logic (khal output parsing, retry/backoff, settings). Keep I/O and reactive
+Tests cover pure logic (khal output parsing, retry/backoff, settings, timers). Keep I/O and reactive
 state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
 (file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
 tests never touch your real settings or calendars.

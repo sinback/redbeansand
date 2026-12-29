@@ -4,6 +4,7 @@ import Gio from "gi://Gio"
 import { createPoll } from "ags/time"
 import CalendarCard from "./CalendarCard"
 import Clock from "./Clock"
+import TimerCard from "./TimerCard"
 import Framed from "./Framed"
 import { settings } from "../lib/settingsStore"
 import Bean from "./Bean"
@@ -98,7 +99,16 @@ export default function Home() {
           </box>
           <CalendarCard />
         </Framed>
-        <Clock $type="overlay" />
+        <box
+          $type="overlay"
+          class="left-column"
+          orientation={Gtk.Orientation.VERTICAL}
+          halign={Gtk.Align.START}
+          valign={Gtk.Align.START}
+        >
+          <Clock />
+          <TimerCard />
+        </box>
         <SettingsScrim $type="overlay" />
         <SettingsPanel $type="overlay" />
       </Gtk.Overlay>
