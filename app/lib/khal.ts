@@ -146,8 +146,13 @@ function khalArgv(...args: string[]): string[] {
   ]
 }
 
-function isLockedError(e: unknown): boolean {
-  return String(e instanceof Error ? e.message : e).includes("database is locked")
+/**
+ * Failures that go away on a retry: the cache is locked by another khal, or
+ * two khals raced to add the same calendar to a brand new cache.
+ */
+export function isTransientError(e: unknown): boolean {
+  const text = String(e instanceof Error ? e.message : e)
+  return text.includes("database is locked") || text.includes("UNIQUE constraint failed: calendars.calendar")
 }
 
 /**
@@ -161,9 +166,9 @@ async function khal(...args: string[]): Promise<string> {
     retries: 5,
     baseMs: 250,
     maxMs: 8000,
-    shouldRetry: isLockedError,
+    shouldRetry: isTransientError,
     onRetry: (_e, attempt, delay) =>
-      console.warn(`khal: database locked, retry ${attempt + 1}/5 in ${delay} ms`),
+      console.warn(`khal: cache busy, retry ${attempt + 1}/5 in ${delay} ms`),
   })
 }
 
