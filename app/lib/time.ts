@@ -23,6 +23,10 @@ export function unixNow(): number {
   return frozenAt ?? Math.floor(GLib.get_real_time() / 1_000_000)
 }
 
+export function formatTime(unix: number): string {
+  return GLib.DateTime.new_from_unix_local(unix)!.format("%H:%M")!
+}
+
 export function nowLocal(): GLib.DateTime {
   return GLib.DateTime.new_from_unix_local(unixNow())!
 }
