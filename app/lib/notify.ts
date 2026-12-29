@@ -1,3 +1,4 @@
+import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { createState } from "ags"
 import { execAsync } from "ags/process"
@@ -13,9 +14,9 @@ import { formatTime, unixNow } from "./time"
  * - `notices`, the list on the timer card, where it stays until dismissed.
  *   Saved to $XDG_STATE_HOME/redbeansand/notices.json (override:
  *   RBS_NOTICES_FILE).
- * - a popup from the notification daemon (dunst), sent with notify-send once the
- *   screen is on and unlocked. The list doesn't depend on dunst, which can crash
- *   and lose what it was showing when the monitor comes back.
+ * - a popup from the notification daemon (dunst), once the screen is on and
+ *   unlocked. The list doesn't depend on dunst, which can crash and lose what it
+ *   was showing when the monitor comes back.
  */
 
 const NOTICES_FILE = GLib.getenv("RBS_NOTICES_FILE") ?? `${GLib.get_user_state_dir()}/redbeansand/notices.json`
@@ -82,9 +83,49 @@ function screenReady() {
   return (waiting ??= untilScreenVisible().finally(() => (waiting = null)))
 }
 
+const DUNST = "org.freedesktop.Notifications"
+const DUNST_PATH = "/org/freedesktop/Notifications"
+const CLOSED_BY_USER = 2
+
+/** Popups on screen: the daemon's id -> notice id. */
+const popups = new Map<number, string>()
+
+let listening = false
+/** Dismissing the popup dismisses the notice; a popup timing out doesn't. */
+function listenForClosed() {
+  if (listening) return
+  listening = true
+  Gio.DBus.session.signal_subscribe(
+    DUNST, DUNST, "NotificationClosed", DUNST_PATH, null, Gio.DBusSignalFlags.NONE,
+    (_bus, _sender, _path, _iface, _signal, params) => {
+      const [id, reason] = params.deepUnpack() as [number, number]
+      const notice = popups.get(id)
+      popups.delete(id)
+      if (notice && reason === CLOSED_BY_USER) dismissNotice(notice)
+    },
+  )
+  // A restarted daemon hands out the same ids again.
+  Gio.bus_watch_name(Gio.BusType.SESSION, DUNST, Gio.BusNameWatcherFlags.NONE, null, () => popups.clear())
+}
+
 async function showPopup(notice: Notice) {
   await screenReady()
   if (!notices.peek().includes(notice)) return // dismissed while waiting
+  listenForClosed()
   const body = popupBody(notice.body, notice.at, unixNow(), formatTime)
-  await execAsync(["notify-send", "-a", "redbeansand", "-i", ICON, notice.title, body])
+  const id = await new Promise<number>((resolve, reject) => {
+    Gio.DBus.session.call(
+      DUNST, DUNST_PATH, DUNST, "Notify",
+      new GLib.Variant("(susssasa{sv}i)", ["redbeansand", 0, ICON, notice.title, body, [], {}, -1]),
+      new GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, -1, null,
+      (_bus, result) => {
+        try {
+          resolve((Gio.DBus.session.call_finish(result).deepUnpack() as [number])[0])
+        } catch (e) {
+          reject(e)
+        }
+      },
+    )
+  })
+  popups.set(id, notice.id)
 }
