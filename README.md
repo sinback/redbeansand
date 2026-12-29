@@ -101,12 +101,13 @@ redbeansand's own settings over asking for a Google-side unfollow.
 ### Notifications
 
 - Everything goes through `notify()` in `app/lib/notify.ts`. It adds the notification to the list on
-  the timer card, and shows a dunst popup (via `notify-send`). The list is saved to
+  the timer card, and shows a dunst popup. The list is saved to
   `~/.local/state/redbeansand/notices.json` (override: `RBS_NOTICES_FILE`; newest 50 kept).
 - Popups wait until the screen is on and unlocked (`hyprctl monitors` and
   `hyprctl locked`), and say when it happened if that's more than 2 min ago. Sent earlier,
   they're lost: dunst 1.13.2 crashes if it's showing a popup when the laptop panel comes back
   on, e.g. on opening the lid.
+- Clicking a popup away also dismisses it on the card. A popup timing out doesn't.
 - `app/lib/notifier.ts` sends desktop notifications for VALARMs in khal data: always for the
   `redbeansand reminders` / `redbeansand (local)` calendars, and for every visible calendar if
   "Desktop notifications for all visible calendars" is on in settings (off by default; the phone
