@@ -14,7 +14,8 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 "now · 20 min left" label, and past events are dimmed.
 
 Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
-`90s`, `1h30m`, `4:30`). A timer that ends sends a notification.
+`90s`, `1h30m`, `4:30`), or queue several with "+ Step" to make a sequence. Each step that ends
+sends a notification.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -123,8 +124,9 @@ redbeansand's own settings over asking for a Google-side unfollow.
   `startTimer([{ name, seconds }, ...])` from the store, the same path the card uses.
 - Timers are local app state, never calendar events. They're saved on every change to
   `~/.local/state/redbeansand/timers.json` (override: `RBS_TIMERS_FILE`).
-- Wall-clock based: the end time is stored, so suspend and restarts don't stretch a timer. One
-  that ran out while the app was asleep or closed notifies on return, with the time it ended.
+- Wall-clock based: a step's end time is stored, so suspend and restarts don't stretch it, and
+  the next step starts when the last one ended. Steps that ran out while the app was asleep or
+  closed send one notification per timer on return, with the time they ended.
 - A finished timer stays on the card until dismissed or started again.
 
 ### Settings
