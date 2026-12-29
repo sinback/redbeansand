@@ -15,7 +15,7 @@ from your visible calendars. Agenda rows starting within 12 h get an "in 25 min"
 
 Under the clock, the timer card runs named countdowns: type a name and a length (minutes, or
 `90s`, `1h30m`, `4:30`), or queue several with "+ Step" to make a sequence. Each step that ends
-sends a notification.
+sends a notification. The card lists redbeansand's notifications until you dismiss them.
 
 Click the bean icon at the far left of waybar, or press `` SUPER+` ``,
 to open it. The icon is highlighted (matugen active-workspace colors) while you're there.
@@ -100,8 +100,10 @@ redbeansand's own settings over asking for a Google-side unfollow.
 
 ### Notifications
 
-- Everything goes through `notify()` in `app/lib/notify.ts`, which shows a dunst popup (via
-  `notify-send`). Popups wait until the screen is on and unlocked (`hyprctl monitors` and
+- Everything goes through `notify()` in `app/lib/notify.ts`. It adds the notification to the list on
+  the timer card, and shows a dunst popup (via `notify-send`). The list is saved to
+  `~/.local/state/redbeansand/notices.json` (override: `RBS_NOTICES_FILE`; newest 50 kept).
+- Popups wait until the screen is on and unlocked (`hyprctl monitors` and
   `hyprctl locked`), and say when it happened if that's more than 2 min ago. Sent earlier,
   they're lost: dunst 1.13.2 crashes if it's showing a popup when the laptop panel comes back
   on, e.g. on opening the lid.
@@ -127,7 +129,8 @@ redbeansand's own settings over asking for a Google-side unfollow.
 - Wall-clock based: a step's end time is stored, so suspend and restarts don't stretch it, and
   the next step starts when the last one ended. Steps that ran out while the app was asleep or
   closed send one notification per timer on return, with the time they ended.
-- A finished timer stays on the card until dismissed or started again.
+- A finished timer stays on the card until dismissed or started again. Either one also dismisses
+  its notification.
 
 ### Settings
 
@@ -173,7 +176,7 @@ RBS_KHAL_CONFIG=/tmp/rbs-fixture/khal.conf RBS_CALENDAR_DIR=/tmp/rbs-fixture/cal
 bin/redbeansand restart   # back to the real calendars
 ```
 
-Tests cover pure logic (khal output parsing, retry/backoff, settings, timers). Keep I/O and reactive
+Tests cover pure logic (khal output parsing, retry/backoff, settings, timers, notifications). Keep I/O and reactive
 state out of the modules under test, e.g. `lib/settings.ts` (pure) vs `lib/settingsStore.ts`
 (file + state). `dev/test` points `RBS_SETTINGS_FILE` and `RBS_KHAL_CONFIG` at a temp dir, so
 tests never touch your real settings or calendars.

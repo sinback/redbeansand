@@ -17,6 +17,7 @@ import {
 import { settingsOpen } from "./SettingsPanel"
 import Framed from "./Framed"
 import IconButton from "./IconButton"
+import Notices from "./Notices"
 
 /** One timer. Takes an id, so the row survives the timer's changes. */
 function TimerRow({ id }: { id: string }) {
@@ -211,6 +212,7 @@ export default function TimerCard() {
         </box>
       </Gtk.ScrolledWindow>
       <NewTimer />
+      <Notices />
     </Framed>
   )
 }
