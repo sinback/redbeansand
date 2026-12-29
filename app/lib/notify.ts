@@ -1,23 +1,59 @@
 import GLib from "gi://GLib"
+import { createState } from "ags"
 import { execAsync } from "ags/process"
+import { addNotice, parseNotices, serializeNotices, type Notice } from "./notices"
 import { popupBody, screenVisible } from "./popup"
 import { retry, sleep } from "./retry"
+import { readText, writeText } from "./stateFile"
 import { formatTime, unixNow } from "./time"
 
 /**
- * Notification popups, sent through the notification daemon (dunst) with
- * notify-send.
+ * Notifications. Each one goes two places:
  *
- * They wait until the screen is on and unlocked: dunst can crash, and lose what
- * it was showing, when the monitor comes back.
+ * - `notices`, the list on the timer card, where it stays until dismissed.
+ *   Saved to $XDG_STATE_HOME/redbeansand/notices.json (override:
+ *   RBS_NOTICES_FILE).
+ * - a popup from the notification daemon (dunst), sent with notify-send once the
+ *   screen is on and unlocked. The list doesn't depend on dunst, which can crash
+ *   and lose what it was showing when the monitor comes back.
  */
+
+const NOTICES_FILE = GLib.getenv("RBS_NOTICES_FILE") ?? `${GLib.get_user_state_dir()}/redbeansand/notices.json`
 
 const ICON = `${SRC}/../assets/waybar-icon-44.png`
 
-/** `at` is when the thing it's about happened, unix seconds. Defaults to now. */
-export function notify(title: string, body: string, about: { at?: number } = {}) {
-  showPopup(title, body, about.at ?? unixNow()).catch((e) => console.error(`notification popup failed: ${e}`))
+function load(): Notice[] {
+  const { notices, warning } = parseNotices(readText(NOTICES_FILE, "notices"))
+  if (warning) console.warn(`notices: ${NOTICES_FILE}: ${warning}`)
+  return notices
 }
+
+/** Newest first. */
+export const [notices, setNoticesState] = createState<Notice[]>(load())
+
+function commit(next: Notice[]) {
+  setNoticesState(next)
+  writeText(NOTICES_FILE, "notices", serializeNotices(next))
+}
+
+/** `at` is when the thing it's about happened, unix seconds. Defaults to now. */
+export function notify(title: string, body: string, about: { at?: number; finishedTimer?: string } = {}) {
+  const notice: Notice = { id: GLib.uuid_string_random(), title, body, at: unixNow(), ...about }
+  commit(addNotice(notices.peek(), notice))
+  showPopup(notice).catch((e) => console.error(`notification popup failed: ${e}`))
+}
+
+function dismissWhere(match: (n: Notice) => boolean) {
+  const current = notices.peek()
+  const next = current.filter((n) => !match(n))
+  if (next.length !== current.length) commit(next)
+}
+
+export const dismissNotice = (id: string) => dismissWhere((n) => n.id === id)
+export const dismissTimerNotices = (timerId: string) => dismissWhere((n) => n.finishedTimer === timerId)
+export const dismissAllNotices = () => dismissWhere(() => true)
+
+// --- popups -----------------------------------------------------------------
 
 async function checkScreen() {
   if (!GLib.getenv("HYPRLAND_INSTANCE_SIGNATURE")) return
@@ -46,7 +82,9 @@ function screenReady() {
   return (waiting ??= untilScreenVisible().finally(() => (waiting = null)))
 }
 
-async function showPopup(title: string, body: string, at: number) {
+async function showPopup(notice: Notice) {
   await screenReady()
-  await execAsync(["notify-send", "-a", "redbeansand", "-i", ICON, title, popupBody(body, at, unixNow(), formatTime)])
+  if (!notices.peek().includes(notice)) return // dismissed while waiting
+  const body = popupBody(notice.body, notice.at, unixNow(), formatTime)
+  await execAsync(["notify-send", "-a", "redbeansand", "-i", ICON, notice.title, body])
 }

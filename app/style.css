@@ -445,6 +445,59 @@ button.timer-button.primary {
   color: #ffb4ab;
 }
 
+/* --- notifications (on the timer card) -------------------------------------- */
+
+.notices {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid alpha(@rbs_ray, 0.4);
+}
+
+button.notices-clear {
+  padding: 0 4px;
+  min-height: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: alpha(@rbs_cream, 0.75);
+  font-size: 11px;
+  font-weight: normal;
+}
+
+button.notices-clear:hover {
+  color: @rbs_ray;
+}
+
+/* The default minimum is taller than a single notification. */
+.notices scrollbar slider {
+  min-height: 12px;
+}
+
+.notice {
+  padding: 3px 0;
+}
+
+.notice .notice-title {
+  font-size: 13px;
+}
+
+.notice .notice-body,
+.notice .notice-time {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.notice .notice-time {
+  font-feature-settings: "tnum";
+}
+
+/* A finished timer. */
+.notice.finished .notice-title,
+.notice.finished .notice-time {
+  color: @rbs_ray;
+  opacity: 1;
+}
+
 /* --- relative labels on agenda rows ----------------------------------------- */
 
 .event .relative {

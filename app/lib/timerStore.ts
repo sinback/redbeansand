@@ -1,7 +1,7 @@
 import GLib from "gi://GLib"
 import { createState } from "ags"
 import { now } from "./clock"
-import { notify } from "./notify"
+import { dismissTimerNotices, notify } from "./notify"
 import { readText, writeText } from "./stateFile"
 import { unixNow } from "./time"
 import {
@@ -60,10 +60,15 @@ export function startTimer(steps: Step[]): string | null {
 export const pauseTimer = (id: string) => change(id, pause)
 export const resumeTimer = (id: string) => change(id, resume)
 export const skipStep = (id: string) => change(id, skip)
-export const restartTimer = (id: string) => change(id, restart)
+
+export function restartTimer(id: string) {
+  dismissTimerNotices(id)
+  change(id, restart)
+}
 
 /** Cancel a timer, or dismiss a finished one. */
 export function removeTimer(id: string) {
+  dismissTimerNotices(id)
   const current = timers.peek()
   const next = current.filter((t) => t.id !== id)
   if (next.length !== current.length) commit(next)
@@ -80,7 +85,7 @@ function tick() {
     const last = events[events.length - 1]
     if (!last) continue
     const { summary, body } = timerNotification(last)
-    notify(summary, body, { at: last.at })
+    notify(summary, body, { at: last.at, finishedTimer: last.next ? undefined : last.timerId })
   }
 }
 
