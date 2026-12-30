@@ -77,7 +77,8 @@ Google Calendar --(vdirsyncer, CalDAV/OAuth)--> ~/.local/share/calendars/google/
   resets. The unit's `StartLimitBurst=2` refuses a third start within 10 s; the tooltip says so.
   The button state is polled every 30 s, so timer syncs and their failures show up too.
 - khal calls retry with exponential backoff and jitter (`app/lib/retry.ts`) when khal's SQLite
-  cache is locked by another khal. Refreshes are single-flight.
+  cache is locked by another khal, or two khals race to set up a new one. Refreshes are
+  single-flight.
 - Arch's `/usr/bin/khal` uses `#!/usr/bin/env python`, which pyenv hijacks. The app runs it
   with `PYENV_VERSION=system`; do the same in your shell.
 
